@@ -1,0 +1,37 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "godwand_tlm"
+version = "${version}"
+displayName = "God Wand: Touhou Little Maid Compat"
+description = "Teach Touhou Little Maid companions to defend their master with a God Wand."
+
+[[dependencies.godwand_tlm]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.godwand_tlm]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.72,21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.godwand_tlm]]
+modId = "godwand"
+type = "required"
+versionRange = "[1.8.1,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.godwand_tlm]]
+modId = "touhou_little_maid"
+type = "required"
+versionRange = "[1.5.4,)"
+ordering = "AFTER"
+side = "BOTH"

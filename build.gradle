@@ -1,0 +1,28 @@
+subprojects {
+    group = 'net.godwand.tlm'
+    version = '1.1.0'
+
+    repositories {
+        mavenCentral()
+        maven {
+            url = 'https://api.modrinth.com/maven'
+            content { includeGroup 'maven.modrinth' }
+        }
+    }
+
+    ext.godWandJar = { String artifact ->
+        String filename = "${artifact}-${godWandVersion}.jar"
+        File local = rootProject.file("libs/${filename}")
+        File releaseDir = rootProject.file(providers.gradleProperty('godWandDir')
+                .orElse('D:/fileluu/Tools/GodWand/work/1.8.x/build/release').get())
+        File jar = local.isFile() ? local : new File(releaseDir, filename)
+        if (!jar.isFile()) {
+            throw new GradleException("Missing ${filename}. Put it in libs/ or set -PgodWandDir=<release directory>.")
+        }
+        jar
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}

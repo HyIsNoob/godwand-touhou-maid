@@ -1,0 +1,29 @@
+plugins {
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base.archivesName = 'godwand-tlm-forge-1.20.1'
+
+legacyForge {
+    enable {
+        forgeVersion = '1.20.1-47.3.0'
+        disableRecompilation = true
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            flatDir { dirs godWandJar('godwand-forge-1.20.1').parentFile }
+        }
+        filter { includeGroup 'godwand.local' }
+    }
+}
+
+dependencies {
+    modCompileOnly "godwand.local:godwand-forge-1.20.1:${godWandVersion}"
+    modCompileOnly 'maven.modrinth:touhou-little-maid:g1SKoGQJ'
+}
+
+apply from: rootProject.file('gradle/shared-mod.gradle')

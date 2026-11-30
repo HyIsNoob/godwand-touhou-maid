@@ -1,0 +1,11 @@
+sourceSets.main {
+    java.srcDirs += [rootProject.file('common/src/main/java'), rootProject.file('common/src/mod/java')]
+    resources.srcDir rootProject.file('common/src/mod/resources')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/*.toml') {
+        expand(version: project.version)
+    }
+}

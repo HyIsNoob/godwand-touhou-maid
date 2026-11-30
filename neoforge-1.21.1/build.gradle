@@ -1,0 +1,20 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+base.archivesName = 'godwand-tlm-neoforge-1.21.1'
+
+neoForge {
+    enable {
+        version = '21.1.72'
+        disableRecompilation = true
+    }
+}
+
+dependencies {
+    compileOnly files(godWandJar('godwand-neoforge'))
+    compileOnly 'maven.modrinth:touhou-little-maid:OWz8ZVwo'
+}
+
+apply from: rootProject.file('gradle/shared-mod.gradle')

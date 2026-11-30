@@ -1,0 +1,57 @@
+package net.godwand.tlm;
+
+import net.godwand.api.GodWandSkill;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static net.godwand.tlm.SkillSelector.Mode.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class WandSettingsTest {
+    @Test
+    void menuStateFitsVanillaDataSlotAndRoundTripsEveryCombination() {
+        for (var mode : SkillSelector.Mode.values()) {
+            for (int mask = 0; mask <= WandSettings.ALL_SKILLS; mask++) {
+                for (boolean terrain : new boolean[] { false, true }) {
+                    var settings = new WandSettings(mode, terrain, mask);
+                    assertEquals(settings, WandSettings.decode(settings.encode()));
+                    assertTrue((settings.encode() | WandSettings.EDITABLE | WandSettings.DIRTY) <= Short.MAX_VALUE);
+                }
+            }
+        }
+    }
+
+    @Test
+    void menuTogglesOnlyTheRequestedSetting() {
+        var settings = WandSettings.from(ESCALATE, false, List.of("ATOMIC", "SUPERNOVA"));
+        assertEquals(CHAOS, settings.edit(WandSettings.MODE_BUTTON).mode());
+        assertEquals(settings, settings.edit(WandSettings.MODE_BUTTON).edit(WandSettings.MODE_BUTTON).edit(WandSettings.MODE_BUTTON));
+        assertTrue(settings.edit(WandSettings.TERRAIN_BUTTON).terrainDamage());
+        int atomic = WandSettings.SKILLS.indexOf(GodWandSkill.ATOMIC);
+        var edited = settings.edit(WandSettings.FIRST_SKILL_BUTTON + atomic);
+        assertEquals(Set.of("SUPERNOVA"), Set.copyOf(edited.disabledSkills()));
+        assertEquals(ESCALATE, edited.mode());
+        assertFalse(edited.terrainDamage());
+        assertNull(settings.edit(-1));
+        assertNull(settings.edit(WandSettings.SAVE_BUTTON));
+        assertNull(settings.edit(WandSettings.TARGETS_BUTTON));
+        assertNull(settings.edit(127));
+    }
+
+    @Test
+    void everyEntityCastableSkillCanBeToggledAndWrittenAsAConfigName() {
+        var settings = WandSettings.from(WAND_MODE, true, List.of());
+        assertEquals(10, WandSettings.SKILLS.size());
+        assertFalse(WandSettings.SKILLS.contains(GodWandSkill.SPATIAL_PATH));
+        for (int i = 0; i < WandSettings.SKILLS.size(); i++) {
+            settings = settings.edit(WandSettings.FIRST_SKILL_BUTTON + i);
+            assertTrue(settings.isBlocked(i));
+        }
+        assertEquals(WandSettings.ALL_SKILLS, settings.blacklist());
+        assertEquals(10, settings.disabledSkills().size());
+        assertTrue(settings.disabledSkills().stream().allMatch(SkillSelector::isCastableName));
+        assertEquals(settings, WandSettings.from(WAND_MODE, true, settings.disabledSkills()));
+    }
+}
