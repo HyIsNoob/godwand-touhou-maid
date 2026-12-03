@@ -25,7 +25,7 @@ final class WandConfigMenu extends AbstractMaidContainer {
     WandConfigMenu(int id, Inventory inventory, int maidId) {
         super(GodWandTlmMod.WAND_CONFIG.get(), id, inventory, maidId);
         viewer = inventory.player;
-        state.set(-1);
+        state.set(WandSettings.SYNC_PENDING);
         if (viewer instanceof ServerPlayer serverPlayer) {
             baseline = GodWandTlmMod.CONFIG.wandSettings();
             draft = baseline;
@@ -104,7 +104,7 @@ final class WandConfigMenu extends AbstractMaidContainer {
         if (!draft.equals(baseline)) {
             flags |= WandSettings.DIRTY;
         }
-        state.set(draft.encode() | flags);
+        state.set((short) (draft.encode() | flags));
     }
 
     private void save() {

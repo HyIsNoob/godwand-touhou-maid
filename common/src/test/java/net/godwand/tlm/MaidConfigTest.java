@@ -12,7 +12,8 @@ class MaidConfigTest {
     @Test
     void saveWritesMenuFieldsAndPreservesTheOtherConfigValues() {
         var fixture = new Fixture();
-        var requested = WandSettings.from(CHAOS, true, List.of("ATOMIC", "EARTH_DRILL"));
+        var requested = WandSettings.from(CHAOS, true, List.of("ATOMIC", "EARTH_DRILL"), true);
+        assertFalse(fixture.config.wandSettings().pvpRetaliation());
         fixture.config.saveWandSettings(requested, () -> {
             assertEquals(requested, fixture.config.wandSettings());
             assertEquals(List.of("FUGA"), fixture.config.enabledSkills.get());
@@ -27,7 +28,7 @@ class MaidConfigTest {
         var fixture = new Fixture();
         var original = fixture.config.wandSettings();
         assertThrows(IllegalStateException.class, () -> fixture.config.saveWandSettings(
-                WandSettings.from(WAND_MODE, true, List.of("SUPERNOVA")),
+                WandSettings.from(WAND_MODE, true, List.of("SUPERNOVA"), true),
                 () -> { throw new IllegalStateException("save failed"); }));
         assertEquals(original, fixture.config.wandSettings());
         assertEquals(List.of("FUGA", "FUTURE_SPELL"), fixture.config.disabledSkills.get());

@@ -1,12 +1,15 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
-license = "All Rights Reserved"
+license = "MIT"
 
 [[mods]]
 modId = "godwand_tlm"
 version = "${version}"
 displayName = "God Wand: Touhou Little Maid Compat"
 description = "Teach Touhou Little Maid companions to defend their master with a God Wand."
+
+[[mixins]]
+config = "godwand_tlm.mixins.json"
 
 [[dependencies.godwand_tlm]]
 modId = "minecraft"

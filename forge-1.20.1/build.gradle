@@ -27,3 +27,7 @@ dependencies {
 }
 
 apply from: rootProject.file('gradle/shared-mod.gradle')
+
+tasks.named('jar', Jar).configure {
+    manifest.attributes('MixinConfigs': 'godwand_tlm.mixins.json')
+}

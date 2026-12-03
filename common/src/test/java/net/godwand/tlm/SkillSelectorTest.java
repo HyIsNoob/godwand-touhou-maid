@@ -15,7 +15,7 @@ import static net.godwand.tlm.SkillSelector.Mode.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkillSelectorTest {
-    private static final Set<GodWandSkill> ORDINARY = Set.of(STONE_CANNON, BLOCK_DOMINION, SINGULARITY, PURPLE, EARTH_DRILL);
+    private static final Set<GodWandSkill> ORDINARY = Set.of(STONE_CANNON, BLOCK_DOMINION, PURPLE, EARTH_DRILL);
     private static final Set<GodWandSkill> TOUGH = Set.of(EARTH_DRILL, SILENT_GATE, SWORD_RAIN, FUGA, PURPLE);
     private static final Set<GodWandSkill> BOSS = Set.of(ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA, PURPLE);
 
@@ -64,9 +64,18 @@ class SkillSelectorTest {
     }
 
     @Test
+    void leavingOnlyPurpleEnabledForABossOrRevengeGuaranteesHollowNuke() {
+        Set<GodWandSkill> onlyPurple = Set.of(PURPLE);
+        var nuke = new SkillSelector.Cast(PURPLE, PURPLE_NUKE);
+        assertEquals(nuke, pick(ESCALATE, null, 500, 1, false, onlyPurple));
+        assertEquals(nuke, pick(ESCALATE, null, 20, 1, true, onlyPurple));
+    }
+
+    @Test
     void chaosCanCastTheWholeEnabledEntityCastableSet() {
         var all = new HashSet<>(Set.of(GodWandSkill.values()));
         all.remove(SPATIAL_PATH);
+        all.remove(SINGULARITY);
         assertEquals(all, skills(sample(CHAOS, 20, 1, false)));
         assertEquals(Set.of(PURPLE_SHOT, PURPLE_RED, PURPLE_NUKE, PURPLE_SMALL, PURPLE_BLUE),
                 variants(sample(CHAOS, 20, 1, false), PURPLE));
@@ -81,6 +90,13 @@ class SkillSelectorTest {
         assertFalse(SkillSelector.isAllowed(FUGA, Set.of("FUGA"), Set.of("FUGA"), skill -> true));
         assertFalse(SkillSelector.isAllowed(FUGA, Set.of("FUGA"), Set.of(), skill -> false));
         assertFalse(SkillSelector.isAllowed(SPATIAL_PATH, Set.of(), Set.of(), skill -> true));
+    }
+
+    @Test
+    void legacySingularitySettingDoesNotAllowCasting() {
+        assertTrue(SkillSelector.isCastableName("SINGULARITY"));
+        assertFalse(SkillSelector.isAllowed(SINGULARITY, Set.of("SINGULARITY"), Set.of(), skill -> true));
+        assertNull(pick(WAND_MODE, SINGULARITY, 20, 1, false, Set.of(SINGULARITY)));
     }
 
     private static SkillSelector.Cast pick(SkillSelector.Mode mode, GodWandSkill wand, float health, int count,

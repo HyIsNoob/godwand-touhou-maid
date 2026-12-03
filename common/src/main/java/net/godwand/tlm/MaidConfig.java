@@ -11,6 +11,7 @@ final class MaidConfig {
     static final String FILE_NAME = "godwand_tlm-server.toml";
 
     final Option<Boolean> allowTerrainDamage;
+    final Option<Boolean> pvpRetaliation;
     final Option<SkillSelector.Mode> selectionMode;
     final Supplier<Integer> normalCooldown;
     final Supplier<Integer> ultimateCooldown;
@@ -26,6 +27,7 @@ final class MaidConfig {
                BiFunction<String, SkillSelector.Mode, Option<SkillSelector.Mode>> mode,
                Function<String, Option<List<? extends String>>> skillList) {
         allowTerrainDamage = bool.apply("allowMaidTerrainDamage", false);
+        pvpRetaliation = bool.apply("pvpRetaliation", false);
         selectionMode = mode.apply("selectionMode", SkillSelector.Mode.ESCALATE);
         normalCooldown = integer.define("normalSkillCooldownTicks", 80, 0, Integer.MAX_VALUE);
         ultimateCooldown = integer.define("ultimateCooldownTicks", 600, 0, Integer.MAX_VALUE);
@@ -39,7 +41,7 @@ final class MaidConfig {
     }
 
     WandSettings wandSettings() {
-        return WandSettings.from(selectionMode.get(), allowTerrainDamage.get(), disabledSkills.get());
+        return WandSettings.from(selectionMode.get(), allowTerrainDamage.get(), disabledSkills.get(), pvpRetaliation.get());
     }
 
     void saveWandSettings(WandSettings next, Runnable save) {
@@ -48,6 +50,7 @@ final class MaidConfig {
         try {
             selectionMode.set(next.mode());
             allowTerrainDamage.set(next.terrainDamage());
+            pvpRetaliation.set(next.pvpRetaliation());
             if (next.blacklist() != original.blacklist()) {
                 List<String> merged = new ArrayList<>(originalList);
                 merged.removeIf(name -> WandSettings.SKILLS.stream().anyMatch(skill -> skill.name().equals(name)));
@@ -58,6 +61,7 @@ final class MaidConfig {
         } catch (RuntimeException error) {
             selectionMode.set(original.mode());
             allowTerrainDamage.set(original.terrainDamage());
+            pvpRetaliation.set(original.pvpRetaliation());
             disabledSkills.set(originalList);
             throw error;
         }

@@ -25,7 +25,7 @@ final class SkillSelector {
     }
 
     private enum Threat {
-        ORDINARY(List.of(STONE_CANNON, BLOCK_DOMINION, SINGULARITY, PURPLE, EARTH_DRILL),
+        ORDINARY(List.of(STONE_CANNON, BLOCK_DOMINION, PURPLE, EARTH_DRILL),
                 List.of(PURPLE_RED, PURPLE_SHOT, PURPLE_BLUE)),
         TOUGH(List.of(EARTH_DRILL, SILENT_GATE, SWORD_RAIN, FUGA, PURPLE), List.of(PURPLE_SMALL, PURPLE_NUKE)),
         BOSS(List.of(ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA, PURPLE), List.of(PURPLE_NUKE));
@@ -41,20 +41,26 @@ final class SkillSelector {
 
     private static final List<Threat> ESCALATION = List.of(Threat.ORDINARY, Threat.TOUGH, Threat.BOSS);
     private static final List<GodWandSkill> CASTABLE = Arrays.stream(GodWandSkill.values())
-            .filter(GodWandSkill::supportsEntityCast).toList();
+            .filter(SkillSelector::isMaidSkill).toList();
     private static final List<Integer> ALL_PURPLE_ACTIONS = List.of(PURPLE_SHOT, PURPLE_RED, PURPLE_NUKE, PURPLE_SMALL, PURPLE_BLUE);
     private static final List<Integer> DOMINION_ACTIONS = List.of(DOMINION_VOLLEY, DOMINION_SINGLE);
 
     private SkillSelector() {}
 
     static boolean isCastableName(Object candidate) {
-        return candidate instanceof String name && CASTABLE.stream().anyMatch(skill -> skill.name().equals(name));
+        // Keep old allowlists and blacklists readable after removing Singularity from maid combat.
+        return candidate instanceof String name && (SINGULARITY.name().equals(name)
+                || CASTABLE.stream().anyMatch(skill -> skill.name().equals(name)));
     }
 
     static boolean isAllowed(GodWandSkill skill, Collection<? extends String> enabled,
                              Collection<? extends String> disabled, Predicate<GodWandSkill> godWandEnabled) {
-        return skill.supportsEntityCast() && (enabled.isEmpty() || enabled.contains(skill.name()))
+        return isMaidSkill(skill) && (enabled.isEmpty() || enabled.contains(skill.name()))
                 && !disabled.contains(skill.name()) && godWandEnabled.test(skill);
+    }
+
+    private static boolean isMaidSkill(GodWandSkill skill) {
+        return skill != null && skill != SINGULARITY && skill.supportsEntityCast();
     }
 
     static Cast select(Mode mode, GodWandSkill wandSkill, float maxHealth, int nearbyHostiles, boolean ownerRevenge,
@@ -70,7 +76,7 @@ final class SkillSelector {
         if (skill == SPATIAL_PATH) {
             skill = enabled.test(BLOCK_DOMINION) ? BLOCK_DOMINION : STONE_CANNON;
         }
-        return skill != null && skill.supportsEntityCast() && enabled.test(skill) ? new Cast(skill, 0) : null;
+        return isMaidSkill(skill) && enabled.test(skill) ? new Cast(skill, 0) : null;
     }
 
     private static Cast escalate(float maxHealth, int nearbyHostiles, boolean ownerRevenge,

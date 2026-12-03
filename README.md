@@ -1,52 +1,78 @@
 # God Wand: Touhou Little Maid Compat
 
-`godwand_tlm` adds the **God Wand** task to Touhou Little Maid. Select it on a tamed maid, give her a God Wand in her main hand, and set her schedule to work when you want her to fight. She targets nearby visible threats and gives priority to a valid mob that hurt her master in the last five seconds.
+Give your maid a God Wand and let her watch your back. She'll go after nearby enemies she can see and give priority to a mob that just hit you.
 
 ## Install
 
-Install the matching addon JAR, God Wand 1.8.1 or later, and Touhou Little Maid on the server and client.
+Pick the addon JAR for your Minecraft version and mod loader. Put it in your `mods` folder alongside God Wand 1.8.1 or newer and the matching Touhou Little Maid build. For multiplayer, install all three mods on both the server and your game. [God Wand downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand/files/all)
 
-| Minecraft | Loader | Touhou Little Maid build used for compilation | Addon output |
+| Minecraft | Loader | Touhou Little Maid | Addon JAR |
 | --- | --- | --- | --- |
-| 1.20.1 | Forge 47.3.0+ | [1.5.3](https://modrinth.com/mod/touhou-little-maid/version/g1SKoGQJ) | `forge-1.20.1/build/libs/godwand-tlm-forge-1.20.1-1.1.0.jar` |
-| 1.21.1 | NeoForge 21.1.72+ | [1.5.4](https://modrinth.com/mod/touhou-little-maid/version/OWz8ZVwo) | `neoforge-1.21.1/build/libs/godwand-tlm-neoforge-1.21.1-1.1.0.jar` |
+| 1.20.1 | Forge 47.3.0 or newer | [1.5.3 or newer](https://modrinth.com/mod/touhou-little-maid/version/g1SKoGQJ) | `godwand-tlm-forge-1.20.1-1.0.1.jar` |
+| 1.21.1 | NeoForge 21.1.72 or newer | [1.5.4 or newer](https://modrinth.com/mod/touhou-little-maid/version/OWz8ZVwo) | `godwand-tlm-neoforge-1.21.1-1.0.1.jar` |
 
-## Server settings
+## Get your maid casting
 
-With the **God Wand** task selected, open **Task Config** in the maid menu. The world host or a server operator can change mode, toggle terrain damage, and block or unblock individual skills. **Save** applies the three settings to all God Wand maids and writes them to the active server config. **Target rules** opens Touhou Little Maid's settings for the individual maid.
+1. Tame a maid with cake, then right-click her with an empty hand to open her menu.
+2. In **Switch Task**, choose **God Wand**. Put the wand in the maid's main hand.
+3. Set her schedule to **All Day** if you want her ready to fight at any time.
 
-Edit `godwand_tlm-server.toml` on the host. Forge stores it under the world's `serverconfig/` directory. NeoForge loads server defaults from `config/` and supports overrides in the world's `serverconfig/` directory. [NeoForge configuration](https://docs.neoforged.net/docs/1.21.1/misc/config/)
+She pauses following you and gets protection from ordinary damage while she channels a spell. Turn on Touhou Little Maid's **Home Mode** if you want her to stay near home between fights.
 
-| Setting | Default | Behavior |
-| --- | --- | --- |
-| `selectionMode` | `ESCALATE` | Uses stronger pools for three or more hostiles within eight blocks of the target or at least 60 max HP. Uses the ultimate pool for bosses with at least 150 max HP or recent attacks on the master. |
-| `allowMaidTerrainDamage` | `false` | Requests terrain-safe casts from God Wand. Enabling it still respects God Wand's own terrain settings. |
-| `normalSkillCooldownTicks` | `80` | Time until the maid can cast again after a successful normal spell. |
-| `ultimateCooldownTicks` | `600` | Time until the maid can cast again after Atomic, Supernova, Sword Rain, Silent Gate, Fuga, or Purple Nuke. |
-| `chargeLevel` | `2` | Charge tier from 1 to 4 for skills that use it. |
-| `enabledSkills` | `[]` | Empty allows every supported skill enabled by God Wand. A nonempty list limits casting to the listed skills. |
-| `disabledSkills` | `[]` | Listed skills are blocked even if they also appear in `enabledSkills`. |
-| `enableChatBubbles` | `true` | Shows localized lines for signature spells. |
-| `protectOwnerAndAllies` | `true` | Adds owner UUID and same-owner pet protection to God Wand's own damage rules. |
-| `protectVillagers` | `true` | Includes villagers in the addon filter when protection is enabled. |
-| `protectOtherTamedPets` | `false` | Includes pets and maids belonging to other players when protection is enabled. |
+## Pick a casting mode
 
-`WAND_MODE` follows the wand's selected skill. Spatial Path falls back to Block Dominion, then Stone Cannon. `CHAOS` rolls among all eligible entity-castable skills. Use uppercase names such as `SWORD_RAIN`, `PURPLE`, and `SUPERNOVA` in the skill lists.
+| Mode | What your maid does |
+| --- | --- |
+| **Escalate** (default) | She picks at random from a group of spells that fits the danger. A lone zombie might get Stone Cannon. A crowd or a tougher enemy can bring out bigger spells. A boss or a mob that just hit you can bring out an ultimate. |
+| **Chaos** | She picks at random from every spell you've allowed. Even a lone zombie can get hit with I Am Atomic or Hollow Nuke. |
+| **Follow wand** | She uses the spell selected on the wand you gave her. For Purple, she uses the standard shot. |
 
-To keep terrain-safe casting and block Atomic and Supernova, edit the existing keys in `godwand_tlm-server.toml` while the world or server is closed:
+All three modes respect the skill blacklist and spell cooldowns.
+Singularity is unavailable to maids. If an older server config allows only Singularity, choose another spell in `enabledSkills`.
 
-```toml
-allowMaidTerrainDamage = false
-enabledSkills = []
-disabledSkills = ["ATOMIC", "SUPERNOVA"]
-```
+## Change settings in game
 
-## Build and test
+Open **Task Config** while your maid is on the **God Wand** task. The world host or a server operator can change the casting mode, switch terrain damage on or off, and block individual spells. Press **Save** to apply the changes to all God Wand maids in that world or server.
 
-Install Java 17 and 21 toolchains. Place the two God Wand release JARs in `libs/` or pass `-PgodWandDir=<release directory>`. The Windows build also checks `D:/fileluu/Tools/GodWand/work/1.8.x/build/release` by default. Gradle downloads Touhou Little Maid from Modrinth Maven. Both mods remain separate runtime dependencies.
+Terrain damage starts **off**. By default, the addon also protects you, your pets and other maids, and villagers from friendly fire. Use **Target rules** to change which enemies an individual maid goes after.
+
+**PvP retaliation** is off by default. Turn it on in **Task Config** if you want maids to defend their owners against other players. Both the Minecraft server and God Wand must allow PvP. The attacker must have hurt the owner within the last five seconds, be within reach and in sight, and be on a different team. Maids keep their usual spell mode, blacklist, and cooldown.
+
+Splash damage also respects both PvP settings and spares the maid's owner and teammates.
+
+## Try Hollow Nuke
+
+1. Choose **Escalate** in **Task Config**, block every spell except **Purple**, then save.
+2. With your maid ready to cast, put a Warden where she can see it. She'll pick Hollow Nuke for a boss. She can also use it against a mob that hit you in the last five seconds.
+
+See what ships in the [1.0.1 changelog](CHANGELOG.md).
+
+<details>
+<summary>More server settings</summary>
+
+`godwand_tlm-server.toml` also lets you adjust cooldowns, spell charge, the skill allow list, chat bubbles, and friendly fire protection. On Forge, look in the world's `serverconfig` folder. On NeoForge, look in the instance's `config` folder. A copy in the world's `serverconfig` folder takes priority on NeoForge.
+
+</details>
+
+<details>
+<summary>Build from source</summary>
+
+Install Java 17 and 21. Put `godwand-forge-1.20.1-1.8.1.jar` and `godwand-neoforge-1.8.1.jar` in `libs/`, or pass `-PgodWandDir=<release directory>`. The build downloads Touhou Little Maid from Modrinth Maven.
 
 ```powershell
 .\gradlew.bat test build --no-daemon --max-workers=1 --console=plain
 ```
 
-The shared unit tests exercise selection modes, threat thresholds, spell restrictions, cooldowns, the addon damage filter, menu buttons, and settings persistence and rollback. To smoke-test the menu, select **Follow wand**, hand the maid a wand with Stone Cannon selected, and save after blocking Stone Cannon. With a visible hostile nearby, unblock Stone Cannon and save again to let the maid cast. Reopen the world and check that the settings persisted. Test terrain damage in a disposable world where God Wand's terrain settings permit it.
+Each loader's JAR is in its `build/libs` folder.
+
+</details>
+
+## CurseForge releases
+
+Run `release.bat` with Python 3.11 or newer. The menu can build the JARs or collect existing builds into `../godwand-touhou-maid-release/<version>/` alongside the avatar, description, and changelog for that version.
+
+Copy `.env.example` to `.env` in this repository and fill in the addon's `CURSEFORGE_PROJECT_ID` and your CurseForge Author API token. Use **Preview staged release files** to confirm the JARs, Minecraft versions, loaders, and dependencies before choosing an upload option. The script records returned file IDs in `curseforge-uploads.json` beside the staged JARs.
+
+## License
+
+This addon is licensed under the [MIT License](LICENSE).

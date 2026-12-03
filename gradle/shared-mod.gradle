@@ -3,9 +3,18 @@ sourceSets.main {
     resources.srcDir rootProject.file('common/src/mod/resources')
 }
 
+tasks.named('jar', Jar).configure {
+    from(rootProject.file('LICENSE'))
+}
+
 tasks.named('processResources', ProcessResources).configure {
+    def javaVersion = java.toolchain.languageVersion.get().asInt()
     inputs.property 'version', project.version
+    inputs.property 'javaVersion', javaVersion
     filesMatching('META-INF/*.toml') {
         expand(version: project.version)
+    }
+    filesMatching('godwand_tlm.mixins.json') {
+        expand(javaVersion: javaVersion)
     }
 }

@@ -20,6 +20,7 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
     private final List<Button> skillButtons = new ArrayList<>();
     private Button modeButton;
     private Button terrainButton;
+    private Button retaliationButton;
     private Button saveButton;
     private Button closeButton;
     private Button targetsButton;
@@ -28,18 +29,19 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
     WandConfigScreen(WandConfigMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 314;
-        imageHeight = 232;
+        imageHeight = 236;
     }
 
     @Override
     protected void init() {
         super.init();
-        modeButton = editButton(LEFT_COLUMN, 42, WandSettings.MODE_BUTTON);
-        terrainButton = editButton(RIGHT_COLUMN, 42, WandSettings.TERRAIN_BUTTON);
+        modeButton = editButton(LEFT_COLUMN, 34, WandSettings.MODE_BUTTON);
+        terrainButton = editButton(RIGHT_COLUMN, 34, WandSettings.TERRAIN_BUTTON);
+        retaliationButton = editButton(LEFT_COLUMN, 56, WandSettings.RETALIATION_BUTTON);
         skillButtons.clear();
         for (int i = 0; i < WandSettings.SKILLS.size(); i++) {
             int x = i % 2 == 0 ? LEFT_COLUMN : RIGHT_COLUMN;
-            skillButtons.add(editButton(x, 82 + (i / 2) * 21, WandSettings.FIRST_SKILL_BUTTON + i));
+            skillButtons.add(editButton(x, 92 + (i / 2) * 21, WandSettings.FIRST_SKILL_BUTTON + i));
         }
         targetsButton = footerButton(10, "targets", () -> send(WandSettings.TARGETS_BUTTON));
         closeButton = footerButton(110, "close", this::onClose);
@@ -63,12 +65,12 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, LEFT_COLUMN, 12, 0xFFFFFFFF, false);
-        graphics.drawString(font, label("scope"), LEFT_COLUMN, 27, 0xFFCCCCCC, false);
-        graphics.drawString(font, label("blacklist"), LEFT_COLUMN, 69, 0xFFFFFFFF, false);
+        graphics.drawString(font, title, LEFT_COLUMN, 9, 0xFFFFFFFF, false);
+        graphics.drawString(font, label("scope"), LEFT_COLUMN, 22, 0xFFCCCCCC, false);
+        graphics.drawString(font, label("blacklist"), LEFT_COLUMN, 80, 0xFFFFFFFF, false);
         Component status = status();
         if (status != null) {
-            graphics.drawString(font, status, LEFT_COLUMN, 191, 0xFFEEEEEE, false);
+            graphics.drawString(font, status, LEFT_COLUMN, 198, 0xFFEEEEEE, false);
         }
     }
 
@@ -79,7 +81,7 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
 
     private Button footerButton(int x, String key, Runnable action) {
         return addRenderableWidget(Button.builder(label(key), button -> action.run())
-                .bounds(leftPos + x, topPos + 203, 94, BUTTON_HEIGHT).build());
+                .bounds(leftPos + x, topPos + 210, 94, BUTTON_HEIGHT).build());
     }
 
     private void send(int action) {
@@ -94,14 +96,16 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
             return;
         }
         displayedState = state;
-        boolean loaded = state >= 0;
+        boolean loaded = state != WandSettings.SYNC_PENDING;
         boolean editable = loaded && (state & WandSettings.EDITABLE) != 0;
         boolean dirty = loaded && (state & WandSettings.DIRTY) != 0;
         WandSettings settings = WandSettings.decode(loaded ? state : SkillSelector.Mode.ESCALATE.ordinal());
         modeButton.setMessage(label("mode", label("mode." + settings.mode().name().toLowerCase(Locale.ROOT))));
         terrainButton.setMessage(label("terrain", label(settings.terrainDamage() ? "on" : "off")));
+        retaliationButton.setMessage(label("retaliation", label(settings.pvpRetaliation() ? "on" : "off")));
         modeButton.active = editable;
         terrainButton.active = editable;
+        retaliationButton.active = editable;
         for (int i = 0; i < skillButtons.size(); i++) {
             Button button = skillButtons.get(i);
             Component skill = label("skill." + WandSettings.SKILLS.get(i).name().toLowerCase(Locale.ROOT));
@@ -114,7 +118,7 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
     }
 
     private Component status() {
-        if (menu.state() < 0) {
+        if (menu.state() == WandSettings.SYNC_PENDING) {
             return label("loading");
         }
         if ((menu.state() & WandSettings.EDITABLE) == 0) {

@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -32,6 +33,7 @@ public final class GodWandTlmMod {
         MENUS.register(FMLJavaModLoadingContext.get().getModEventBus());
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SPEC, MaidConfig.FILE_NAME);
         MaidHooks.register(CONFIG);
+        MinecraftForge.EVENT_BUS.addListener(MaidHooks::protectChannelingMaid);
     }
 
     static void saveWandSettings(WandSettings next) {

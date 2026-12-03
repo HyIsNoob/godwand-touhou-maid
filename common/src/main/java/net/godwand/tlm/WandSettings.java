@@ -7,28 +7,32 @@ import java.util.List;
 
 import static net.godwand.api.GodWandSkill.*;
 
-record WandSettings(SkillSelector.Mode mode, boolean terrainDamage, int blacklist) {
+record WandSettings(SkillSelector.Mode mode, boolean terrainDamage, int blacklist, boolean pvpRetaliation) {
     static final List<GodWandSkill> SKILLS = List.of(ATOMIC, BLOCK_DOMINION, EARTH_DRILL, FUGA, PURPLE,
-            SILENT_GATE, SINGULARITY, STONE_CANNON, SUPERNOVA, SWORD_RAIN);
+            SILENT_GATE, STONE_CANNON, SUPERNOVA, SWORD_RAIN);
     static final int ALL_SKILLS = (1 << SKILLS.size()) - 1;
     static final int MODE_BUTTON = 0;
     static final int TERRAIN_BUTTON = 1;
     static final int FIRST_SKILL_BUTTON = 2;
     static final int SAVE_BUTTON = FIRST_SKILL_BUTTON + SKILLS.size();
     static final int TARGETS_BUTTON = SAVE_BUTTON + 1;
+    static final int RETALIATION_BUTTON = TARGETS_BUTTON + 1;
+    static final int SYNC_PENDING = -1;
     static final int EDITABLE = 1 << 13;
     static final int DIRTY = 1 << 14;
+    private static final int PVP_RETALIATION = 1 << 15;
 
     private static final SkillSelector.Mode[] MODES = SkillSelector.Mode.values();
 
-    static WandSettings from(SkillSelector.Mode mode, boolean terrainDamage, List<? extends String> disabled) {
+    static WandSettings from(SkillSelector.Mode mode, boolean terrainDamage, List<? extends String> disabled,
+                             boolean pvpRetaliation) {
         int blacklist = 0;
         for (int i = 0; i < SKILLS.size(); i++) {
             if (disabled.contains(SKILLS.get(i).name())) {
                 blacklist |= 1 << i;
             }
         }
-        return new WandSettings(mode, terrainDamage, blacklist);
+        return new WandSettings(mode, terrainDamage, blacklist, pvpRetaliation);
     }
 
     boolean isBlocked(int index) {
@@ -47,25 +51,28 @@ record WandSettings(SkillSelector.Mode mode, boolean terrainDamage, int blacklis
 
     WandSettings edit(int button) {
         if (button == MODE_BUTTON) {
-            return new WandSettings(MODES[(mode.ordinal() + 1) % MODES.length], terrainDamage, blacklist);
+            return new WandSettings(MODES[(mode.ordinal() + 1) % MODES.length], terrainDamage, blacklist, pvpRetaliation);
         }
         if (button == TERRAIN_BUTTON) {
-            return new WandSettings(mode, !terrainDamage, blacklist);
+            return new WandSettings(mode, !terrainDamage, blacklist, pvpRetaliation);
         }
         if (button >= FIRST_SKILL_BUTTON && button < SAVE_BUTTON) {
-            return new WandSettings(mode, terrainDamage, blacklist ^ (1 << (button - FIRST_SKILL_BUTTON)));
+            return new WandSettings(mode, terrainDamage, blacklist ^ (1 << (button - FIRST_SKILL_BUTTON)), pvpRetaliation);
+        }
+        if (button == RETALIATION_BUTTON) {
+            return new WandSettings(mode, terrainDamage, blacklist, !pvpRetaliation);
         }
         return null;
     }
 
-    // Forge 1.20.1 sends menu data as a signed short. Leave two bits for menu flags.
+    // Forge 1.20.1 sends a signed short. The all-ones loading marker uses the unused mode index 3.
     int encode() {
-        return (blacklist << 3) | (terrainDamage ? 4 : 0) | mode.ordinal();
+        return (pvpRetaliation ? PVP_RETALIATION : 0) | (blacklist << 3) | (terrainDamage ? 4 : 0) | mode.ordinal();
     }
 
     static WandSettings decode(int data) {
         int mode = data & 3;
         return new WandSettings(mode < MODES.length ? MODES[mode] : SkillSelector.Mode.ESCALATE,
-                (data & 4) != 0, (data >>> 3) & ALL_SKILLS);
+                (data & 4) != 0, (data >>> 3) & ALL_SKILLS, (data & PVP_RETALIATION) != 0);
     }
 }

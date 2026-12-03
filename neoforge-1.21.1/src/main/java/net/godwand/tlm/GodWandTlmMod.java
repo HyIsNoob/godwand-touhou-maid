@@ -9,6 +9,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -31,6 +32,7 @@ public final class GodWandTlmMod {
         MENUS.register(modBus);
         container.registerConfig(ModConfig.Type.SERVER, SPEC, MaidConfig.FILE_NAME);
         MaidHooks.register(CONFIG);
+        NeoForge.EVENT_BUS.addListener(MaidHooks::protectChannelingMaid);
     }
 
     static void saveWandSettings(WandSettings next) {
