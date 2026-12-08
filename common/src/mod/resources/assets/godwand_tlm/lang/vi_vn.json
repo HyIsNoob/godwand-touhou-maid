@@ -10,6 +10,8 @@
   "chatbubble.godwand_tlm.fuga": "Fuga. Khai.",
   "chatbubble.godwand_tlm.earth_drill": "Khoan thủng bầu trời!",
   "gui.godwand_tlm.settings.title": "Cài đặt God Wand",
+  "gui.godwand_tlm.addons.open": "Mở cài đặt nhiệm vụ của maid",
+  "gui.godwand_tlm.addons.no_maid": "Đến gần trong vòng 5 khối một maid của bạn đang làm nhiệm vụ God Wand.",
   "gui.godwand_tlm.settings.scope": "Áp dụng cho mọi maid dùng God Wand trên server.",
   "gui.godwand_tlm.settings.mode": "Chế độ: %s",
   "gui.godwand_tlm.settings.mode.escalate": "Theo mối đe dọa",

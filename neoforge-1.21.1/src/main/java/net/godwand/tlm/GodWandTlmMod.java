@@ -11,6 +11,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
@@ -33,6 +34,7 @@ public final class GodWandTlmMod {
         container.registerConfig(ModConfig.Type.SERVER, SPEC, MaidConfig.FILE_NAME);
         MaidHooks.register(CONFIG);
         NeoForge.EVENT_BUS.addListener(MaidHooks::protectChannelingMaid);
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> MaidHooks.clearUltimateLimit(event.getServer()));
     }
 
     static void saveWandSettings(WandSettings next) {

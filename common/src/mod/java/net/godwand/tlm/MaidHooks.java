@@ -5,6 +5,9 @@ import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import net.godwand.api.GodWandApi;
 import net.godwand.api.GodWandSkill;
 import net.godwand.config.GodWandConfig;
+import net.godwand.tlm.mixin.EntitySkillTasks;
+import net.godwand.tlm.mixin.SupernovaTasks;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -15,11 +18,37 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.IdentityHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 public final class MaidHooks {
+    private static final Map<MinecraftServer, UltimateCastLimit> ULTIMATES = new IdentityHashMap<>();
+
     private MaidHooks() {}
+
+    static UltimateCastLimit ultimateLimit(MinecraftServer server) {
+        return ULTIMATES.computeIfAbsent(server, ignored -> new UltimateCastLimit());
+    }
+
+    static void clearUltimateLimit(MinecraftServer server) {
+        ULTIMATES.remove(server);
+    }
+
+    static BooleanSupplier trackUltimate(EntityMaid maid, GodWandSkill skill) {
+        if (skill == GodWandSkill.SUPERNOVA) {
+            // Supernova uses its own queue through the end of crater carving.
+            var tasks = SupernovaTasks.godwandTlm$getActiveTasks();
+            var task = tasks.stream().filter(active -> active.caster == maid).reduce((a, b) -> b).orElse(null);
+            return () -> task != null && tasks.contains(task);
+        }
+        var tasks = EntitySkillTasks.godwandTlm$getActiveTasks();
+        UUID id = maid.getUUID();
+        Object task = tasks.get(id);
+        return () -> task != null && tasks.get(id) == task;
+    }
 
     static void register(MaidConfig config) {
         GodWandApi.registerDamageFilter((target, caster) -> allowsDamage(config, target, caster));
@@ -32,8 +61,12 @@ public final class MaidHooks {
     }
 
     public static boolean isChanneling(EntityMaid maid) {
-        return maid.level() instanceof ServerLevel && maid.getTask() instanceof GodWandCasterTask
+        return maid.level() instanceof ServerLevel && hasGodWandTask(maid)
                 && GodWandApi.isEntityCasting(maid);
+    }
+
+    public static boolean hasGodWandTask(EntityMaid maid) {
+        return maid.getTask() instanceof GodWandCasterTask;
     }
 
     public static LivingEntity fugaTarget(EntityMaid maid) {

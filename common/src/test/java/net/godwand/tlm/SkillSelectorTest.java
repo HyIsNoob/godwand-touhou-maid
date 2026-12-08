@@ -99,15 +99,27 @@ class SkillSelectorTest {
         assertNull(pick(WAND_MODE, SINGULARITY, 20, 1, false, Set.of(SINGULARITY)));
     }
 
+    @Test
+    void atCapacityAutomaticModesCanUseLighterSpellsAndFollowWandWaits() {
+        assertNull(SkillSelector.select(WAND_MODE, SUPERNOVA, 150, 1, false, false, skill -> true, i -> 0));
+        var fallback = SkillSelector.select(ESCALATE, null, 150, 1, false, false, skill -> skill == PURPLE, i -> 0);
+        assertNotNull(fallback);
+        assertFalse(fallback.ultimate());
+        for (int seed = 0; seed < 50; seed++) {
+            var cast = SkillSelector.select(CHAOS, null, 150, 1, false, false, skill -> true, new Random(seed)::nextInt);
+            assertFalse(cast.ultimate());
+        }
+    }
+
     private static SkillSelector.Cast pick(SkillSelector.Mode mode, GodWandSkill wand, float health, int count,
                                            boolean revenge, Set<GodWandSkill> available) {
-        return SkillSelector.select(mode, wand, health, count, revenge, available::contains, new Random(42)::nextInt);
+        return SkillSelector.select(mode, wand, health, count, revenge, true, available::contains, new Random(42)::nextInt);
     }
 
     private static Set<SkillSelector.Cast> sample(SkillSelector.Mode mode, float health, int count, boolean revenge) {
         Random random = new Random(42);
         return IntStream.range(0, 1_000)
-                .mapToObj(i -> SkillSelector.select(mode, null, health, count, revenge, skill -> true, random::nextInt))
+                .mapToObj(i -> SkillSelector.select(mode, null, health, count, revenge, true, skill -> true, random::nextInt))
                 .collect(Collectors.toSet());
     }
 

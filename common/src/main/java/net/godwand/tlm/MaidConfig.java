@@ -15,6 +15,7 @@ final class MaidConfig {
     final Option<SkillSelector.Mode> selectionMode;
     final Supplier<Integer> normalCooldown;
     final Supplier<Integer> ultimateCooldown;
+    final Supplier<Integer> maxConcurrentUltimates;
     final Supplier<Integer> chargeLevel;
     final Supplier<List<? extends String>> enabledSkills;
     final Option<List<? extends String>> disabledSkills;
@@ -31,6 +32,7 @@ final class MaidConfig {
         selectionMode = mode.apply("selectionMode", SkillSelector.Mode.ESCALATE);
         normalCooldown = integer.define("normalSkillCooldownTicks", 80, 0, Integer.MAX_VALUE);
         ultimateCooldown = integer.define("ultimateCooldownTicks", 600, 0, Integer.MAX_VALUE);
+        maxConcurrentUltimates = integer.define("maxConcurrentUltimates", 1, 0, Integer.MAX_VALUE);
         chargeLevel = integer.define("chargeLevel", 2, 1, 4);
         enabledSkills = skillList.apply("enabledSkills");
         disabledSkills = skillList.apply("disabledSkills");

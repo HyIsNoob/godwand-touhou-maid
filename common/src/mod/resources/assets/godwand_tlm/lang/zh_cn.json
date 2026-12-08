@@ -10,6 +10,8 @@
   "chatbubble.godwand_tlm.fuga": "竈，开。",
   "chatbubble.godwand_tlm.earth_drill": "突破天际！",
   "gui.godwand_tlm.settings.title": "God Wand 设置",
+  "gui.godwand_tlm.addons.open": "打开女仆任务设置",
+  "gui.godwand_tlm.addons.no_maid": "请靠近正在执行 God Wand 任务的自家女仆，距离须小于 5 格。",
   "gui.godwand_tlm.settings.scope": "适用于本服务器上所有使用神杖的女仆。",
   "gui.godwand_tlm.settings.mode": "模式：%s",
   "gui.godwand_tlm.settings.mode.escalate": "按威胁升级",

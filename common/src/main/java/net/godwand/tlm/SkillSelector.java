@@ -16,11 +16,7 @@ final class SkillSelector {
 
     record Cast(GodWandSkill skill, int subAction) {
         boolean ultimate() {
-            return switch (skill) {
-                case ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA -> true;
-                case PURPLE -> subAction == PURPLE_NUKE;
-                default -> false;
-            };
+            return isUltimateSkill(skill) || skill == PURPLE && subAction == PURPLE_NUKE;
         }
     }
 
@@ -47,6 +43,13 @@ final class SkillSelector {
 
     private SkillSelector() {}
 
+    private static boolean isUltimateSkill(GodWandSkill skill) {
+        return switch (skill) {
+            case ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA -> true;
+            default -> false;
+        };
+    }
+
     static boolean isCastableName(Object candidate) {
         // Keep old allowlists and blacklists readable after removing Singularity from maid combat.
         return candidate instanceof String name && (SINGULARITY.name().equals(name)
@@ -64,11 +67,12 @@ final class SkillSelector {
     }
 
     static Cast select(Mode mode, GodWandSkill wandSkill, float maxHealth, int nearbyHostiles, boolean ownerRevenge,
-                       Predicate<GodWandSkill> enabled, IntUnaryOperator randomIndex) {
+                       boolean ultimatesAllowed, Predicate<GodWandSkill> enabled, IntUnaryOperator randomIndex) {
+        Predicate<GodWandSkill> available = ultimatesAllowed ? enabled : skill -> enabled.test(skill) && !isUltimateSkill(skill);
         return switch (mode) {
-            case WAND_MODE -> selectWandSkill(wandSkill, enabled);
-            case CHAOS -> pick(CASTABLE, ALL_PURPLE_ACTIONS, enabled, randomIndex);
-            case ESCALATE -> escalate(maxHealth, nearbyHostiles, ownerRevenge, enabled, randomIndex);
+            case WAND_MODE -> selectWandSkill(wandSkill, available);
+            case CHAOS -> pick(CASTABLE, ALL_PURPLE_ACTIONS, ultimatesAllowed, available, randomIndex);
+            case ESCALATE -> escalate(maxHealth, nearbyHostiles, ownerRevenge, ultimatesAllowed, available, randomIndex);
         };
     }
 
@@ -80,7 +84,7 @@ final class SkillSelector {
     }
 
     private static Cast escalate(float maxHealth, int nearbyHostiles, boolean ownerRevenge,
-                                 Predicate<GodWandSkill> enabled, IntUnaryOperator randomIndex) {
+                                 boolean ultimatesAllowed, Predicate<GodWandSkill> enabled, IntUnaryOperator randomIndex) {
         Threat threat;
         if (ownerRevenge || maxHealth >= 150) {
             threat = Threat.BOSS;
@@ -91,7 +95,7 @@ final class SkillSelector {
         }
         for (int tier = threat.ordinal(); tier >= 0; tier--) {
             Threat candidate = ESCALATION.get(tier);
-            Cast cast = pick(candidate.skills, candidate.purpleActions, enabled, randomIndex);
+            Cast cast = pick(candidate.skills, candidate.purpleActions, ultimatesAllowed, enabled, randomIndex);
             if (cast != null) {
                 return cast;
             }
@@ -99,15 +103,18 @@ final class SkillSelector {
         return null;
     }
 
-    private static Cast pick(List<GodWandSkill> pool, List<Integer> purpleActions, Predicate<GodWandSkill> enabled,
-                             IntUnaryOperator randomIndex) {
-        List<GodWandSkill> available = pool.stream().filter(enabled).toList();
+    private static Cast pick(List<GodWandSkill> pool, List<Integer> purpleActions, boolean ultimatesAllowed,
+                             Predicate<GodWandSkill> enabled, IntUnaryOperator randomIndex) {
+        List<Integer> purple = ultimatesAllowed ? purpleActions : purpleActions.stream()
+                .filter(action -> action != PURPLE_NUKE).toList();
+        List<GodWandSkill> available = pool.stream().filter(enabled)
+                .filter(skill -> skill != PURPLE || !purple.isEmpty()).toList();
         if (available.isEmpty()) {
             return null;
         }
         GodWandSkill skill = available.get(randomIndex.applyAsInt(available.size()));
         int subAction = switch (skill) {
-            case PURPLE -> purpleActions.get(randomIndex.applyAsInt(purpleActions.size()));
+            case PURPLE -> purple.get(randomIndex.applyAsInt(purple.size()));
             case BLOCK_DOMINION -> DOMINION_ACTIONS.get(randomIndex.applyAsInt(DOMINION_ACTIONS.size()));
             default -> 0;
         };

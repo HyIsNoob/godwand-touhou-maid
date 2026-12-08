@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "net.godwand.tlm.mixin",
   "compatibilityLevel": "JAVA_${javaVersion}",
-  "mixins": ["MaidFollowDuringCastMixin", "MaidFugaAimMixin"],
+  "mixins": ["MaidFollowDuringCastMixin", "MaidFugaAimMixin", "MaidSwordRainFlightMixin", "EntitySkillTasks", "SupernovaTasks"],
   "injectors": {
     "defaultRequire": 1
   }

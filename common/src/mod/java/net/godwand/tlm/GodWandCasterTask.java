@@ -28,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 final class GodWandCasterTask implements IRangedAttackTask {
@@ -162,8 +163,12 @@ final class GodWandCasterTask implements IRangedAttackTask {
                 ? countHostiles(maid, target, level) : 0;
         var enabled = config.enabledSkills.get();
         var disabled = config.disabledSkills.get();
+        var ultimates = MaidHooks.ultimateLimit(level.getServer());
+        int maximum = config.maxConcurrentUltimates.get();
+        var maidId = maid.getUUID();
         SkillSelector.Cast cast = SkillSelector.select(mode, wandSkill, maxHealth, nearbyHostiles,
-                ownerRevenge, skill -> SkillSelector.isAllowed(skill, enabled, disabled, GodWandApi::isSkillEnabled),
+                ownerRevenge, ultimates.hasRoom(maidId, maximum),
+                skill -> SkillSelector.isAllowed(skill, enabled, disabled, GodWandApi::isSkillEnabled),
                 maid.getRandom()::nextInt);
         if (cast == null) {
             return;
@@ -174,7 +179,12 @@ final class GodWandCasterTask implements IRangedAttackTask {
         if (cast.skill() == GodWandSkill.FUGA) {
             maid.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
         }
-        if (GodWandApi.castAsEntity(maid, cast.skill(), target, options)) {
+        LivingEntity aim = target;
+        BooleanSupplier launch = () -> GodWandApi.castAsEntity(maid, cast.skill(), aim, options);
+        boolean started = cast.ultimate()
+                ? ultimates.tryStart(maidId, maximum, () -> launch.getAsBoolean() ? MaidHooks.trackUltimate(maid, cast.skill()) : null)
+                : launch.getAsBoolean();
+        if (started) {
             long expiry = CastCooldown.afterCast(now, cast, config.normalCooldown.get(), config.ultimateCooldown.get());
             maid.getPersistentData().putLong(NEXT_CAST_TICK, expiry);
             if (GodWandApi.isEntityCasting(maid)) {

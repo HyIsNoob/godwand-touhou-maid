@@ -6,6 +6,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -34,6 +35,7 @@ public final class GodWandTlmMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SPEC, MaidConfig.FILE_NAME);
         MaidHooks.register(CONFIG);
         MinecraftForge.EVENT_BUS.addListener(MaidHooks::protectChannelingMaid);
+        MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> MaidHooks.clearUltimateLimit(event.getServer()));
     }
 
     static void saveWandSettings(WandSettings next) {

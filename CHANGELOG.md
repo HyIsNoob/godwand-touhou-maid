@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.3
+
+- Maids rise into the air during Sword Rain and land safely when the spell ends or is interrupted. Low ceilings limit how high they can rise.
+- The **Addons** tab in God Wand Settings now has a shortcut to **Task Config** for your nearest God Wand maid when the tab is available.
+
+## 1.0.2
+
+- Maids share a server-wide limit of one active ultimate by default. While the slot is busy, maids in Escalate or Chaos can use a lighter spell if one is available.
+- Server owners can raise the limit or turn maid ultimates off. Players can still cast with their own wands.
+
 ## 1.0.1
 
 - Fuga aims at the enemy your maid started charging for, using its current position when she fires. If the enemy dies, leaves range, or gets out of sight, she cancels the shot.

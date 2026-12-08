@@ -18,6 +18,7 @@ class MaidConfigTest {
             assertEquals(requested, fixture.config.wandSettings());
             assertEquals(List.of("FUGA"), fixture.config.enabledSkills.get());
             assertEquals(80, fixture.config.normalCooldown.get());
+            assertEquals(1, fixture.config.maxConcurrentUltimates.get());
             assertEquals(List.of("FUTURE_SPELL", "ATOMIC", "EARTH_DRILL"), fixture.config.disabledSkills.get());
         });
         assertEquals(requested, fixture.config.wandSettings());

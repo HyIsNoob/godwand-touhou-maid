@@ -10,6 +10,8 @@
   "chatbubble.godwand_tlm.fuga": "Fuga. Open.",
   "chatbubble.godwand_tlm.earth_drill": "Pierce the heavens!",
   "gui.godwand_tlm.settings.title": "God Wand Settings",
+  "gui.godwand_tlm.addons.open": "Open Maid Task Config",
+  "gui.godwand_tlm.addons.no_maid": "Stand within 5 blocks of one of your maids on the God Wand task.",
   "gui.godwand_tlm.settings.scope": "Applies to all God Wand maids on this server.",
   "gui.godwand_tlm.settings.mode": "Mode: %s",
   "gui.godwand_tlm.settings.mode.escalate": "Escalate",

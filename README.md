@@ -8,8 +8,8 @@ Pick the addon JAR for your Minecraft version and mod loader. Put it in your `mo
 
 | Minecraft | Loader | Touhou Little Maid | Addon JAR |
 | --- | --- | --- | --- |
-| 1.20.1 | Forge 47.3.0 or newer | [1.5.3 or newer](https://modrinth.com/mod/touhou-little-maid/version/g1SKoGQJ) | `godwand-tlm-forge-1.20.1-1.0.1.jar` |
-| 1.21.1 | NeoForge 21.1.72 or newer | [1.5.4 or newer](https://modrinth.com/mod/touhou-little-maid/version/OWz8ZVwo) | `godwand-tlm-neoforge-1.21.1-1.0.1.jar` |
+| 1.20.1 | Forge 47.3.0 or newer | [1.5.3 or newer](https://modrinth.com/mod/touhou-little-maid/version/g1SKoGQJ) | `godwand-tlm-forge-1.20.1-1.0.3.jar` |
+| 1.21.1 | NeoForge 21.1.72 or newer | [1.5.4 or newer](https://modrinth.com/mod/touhou-little-maid/version/OWz8ZVwo) | `godwand-tlm-neoforge-1.21.1-1.0.3.jar` |
 
 ## Get your maid casting
 
@@ -34,18 +34,26 @@ Singularity is unavailable to maids. If an older server config allows only Singu
 
 Open **Task Config** while your maid is on the **God Wand** task. The world host or a server operator can change the casting mode, switch terrain damage on or off, and block individual spells. Press **Save** to apply the changes to all God Wand maids in that world or server.
 
+With a God Wand 1.8.4 build that includes the **Addons** tab, you can also open **God Wand Settings → Addons → Touhou Little Maid → Open Maid Task Config**. Stand within five blocks of a maid you own that is on the **God Wand** task. The shortcut opens Task Config for the nearest matching maid.
+
 Terrain damage starts **off**. By default, the addon also protects you, your pets and other maids, and villagers from friendly fire. Use **Target rules** to change which enemies an individual maid goes after.
 
 **PvP retaliation** is off by default. Turn it on in **Task Config** if you want maids to defend their owners against other players. Both the Minecraft server and God Wand must allow PvP. The attacker must have hurt the owner within the last five seconds, be within reach and in sight, and be on a different team. Maids keep their usual spell mode, blacklist, and cooldown.
 
 Splash damage also respects both PvP settings and spares the maid's owner and teammates.
 
+## Limit big spells
+
+Maids share one active slot across the server for Supernova, I Am Atomic, Fuga, Silent Gate, Sword Rain, and Hollow Nuke. When the slot is occupied, **Escalate** and **Chaos** can pick an allowed lighter spell. **Follow wand** waits if its selected spell needs the slot.
+
+Set `maxConcurrentUltimates` in `godwand_tlm-server.toml` to change the limit. The default is `1`. Use `0` to disable maid ultimates or a higher number to let more maids cast at once. This limit applies to maid casts.
+
 ## Try Hollow Nuke
 
 1. Choose **Escalate** in **Task Config**, block every spell except **Purple**, then save.
 2. With your maid ready to cast, put a Warden where she can see it. She'll pick Hollow Nuke for a boss. She can also use it against a mob that hit you in the last five seconds.
 
-See what ships in the [1.0.1 changelog](CHANGELOG.md).
+See what's new in the [1.0.3 changelog](CHANGELOG.md).
 
 <details>
 <summary>More server settings</summary>
@@ -57,7 +65,7 @@ See what ships in the [1.0.1 changelog](CHANGELOG.md).
 <details>
 <summary>Build from source</summary>
 
-Install Java 17 and 21. Put `godwand-forge-1.20.1-1.8.1.jar` and `godwand-neoforge-1.8.1.jar` in `libs/`, or pass `-PgodWandDir=<release directory>`. The build downloads Touhou Little Maid from Modrinth Maven.
+Install Java 17 and 21. Put `godwand-forge-1.20.1-1.8.4.jar` and `godwand-neoforge-1.8.4.jar` with God Wand's Addons API (API version 2 or newer) in `libs/`, or pass `-PgodWandDir=<release directory>`. The build downloads Touhou Little Maid from Modrinth Maven.
 
 ```powershell
 .\gradlew.bat test build --no-daemon --max-workers=1 --console=plain
