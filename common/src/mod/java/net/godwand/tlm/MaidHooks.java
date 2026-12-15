@@ -38,6 +38,9 @@ public final class MaidHooks {
     }
 
     static BooleanSupplier trackUltimate(EntityMaid maid, GodWandSkill skill) {
+        if (skill == SkillSelector.ICE_SKILL) {
+            return () -> GodWandApi.hasActiveIceDomain(maid);
+        }
         if (skill == GodWandSkill.SUPERNOVA) {
             // Supernova uses its own queue through the end of crater carving.
             var tasks = SupernovaTasks.godwandTlm$getActiveTasks();

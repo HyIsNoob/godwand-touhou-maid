@@ -54,7 +54,8 @@ class WandSettingsTest {
     @Test
     void everyMaidSkillCanBeToggledAndWrittenAsAConfigName() {
         var settings = WandSettings.from(WAND_MODE, true, List.of(), true);
-        assertEquals(9, WandSettings.SKILLS.size());
+        assertEquals(10, WandSettings.SKILLS.size());
+        assertTrue(WandSettings.SKILLS.contains(GodWandSkill.ICE_DOMAIN));
         assertFalse(WandSettings.SKILLS.contains(GodWandSkill.SPATIAL_PATH));
         assertFalse(WandSettings.SKILLS.contains(GodWandSkill.SINGULARITY));
         for (int i = 0; i < WandSettings.SKILLS.size(); i++) {
@@ -62,7 +63,7 @@ class WandSettingsTest {
             assertTrue(settings.isBlocked(i));
         }
         assertEquals(WandSettings.ALL_SKILLS, settings.blacklist());
-        assertEquals(9, settings.disabledSkills().size());
+        assertEquals(10, settings.disabledSkills().size());
         assertTrue(settings.disabledSkills().stream().allMatch(SkillSelector::isCastableName));
         assertEquals(settings, WandSettings.from(WAND_MODE, true, settings.disabledSkills(), true));
     }

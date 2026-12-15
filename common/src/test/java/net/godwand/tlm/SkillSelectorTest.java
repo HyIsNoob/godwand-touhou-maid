@@ -15,9 +15,10 @@ import static net.godwand.tlm.SkillSelector.Mode.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkillSelectorTest {
-    private static final Set<GodWandSkill> ORDINARY = Set.of(STONE_CANNON, BLOCK_DOMINION, PURPLE, EARTH_DRILL);
-    private static final Set<GodWandSkill> TOUGH = Set.of(EARTH_DRILL, SILENT_GATE, SWORD_RAIN, FUGA, PURPLE);
-    private static final Set<GodWandSkill> BOSS = Set.of(ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA, PURPLE);
+    private static final Set<GodWandSkill> ORDINARY = Set.of(STONE_CANNON, BLOCK_DOMINION, PURPLE, EARTH_DRILL, ICE_DOMAIN);
+    private static final Set<GodWandSkill> TOUGH = Set.of(EARTH_DRILL, SILENT_GATE, SWORD_RAIN, FUGA, PURPLE, ICE_DOMAIN);
+    private static final Set<GodWandSkill> BOSS = Set.of(ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA, PURPLE, ICE_DOMAIN);
+    private static final SkillSelector.IceContext ICE_READY = new SkillSelector.IceContext(64, false, ICE_DOMAIN_CAST, true);
 
     @Test
     void wandModeUsesSelectedSkillAndRespectsRestrictions() {
@@ -53,7 +54,8 @@ class SkillSelectorTest {
         assertEquals(BOSS, skills(sample(ESCALATE, 150, 1, false)));
         assertEquals(BOSS, skills(sample(ESCALATE, 20, 1, true)));
         assertEquals(Set.of(PURPLE_NUKE), variants(sample(ESCALATE, 20, 1, true), PURPLE));
-        assertTrue(sample(ESCALATE, 150, 1, false).stream().allMatch(SkillSelector.Cast::ultimate));
+        assertTrue(sample(ESCALATE, 150, 1, false).stream().filter(cast -> cast.skill() != ICE_DOMAIN)
+                .allMatch(SkillSelector.Cast::ultimate));
     }
 
     @Test
@@ -101,25 +103,90 @@ class SkillSelectorTest {
 
     @Test
     void atCapacityAutomaticModesCanUseLighterSpellsAndFollowWandWaits() {
-        assertNull(SkillSelector.select(WAND_MODE, SUPERNOVA, 150, 1, false, false, skill -> true, i -> 0));
-        var fallback = SkillSelector.select(ESCALATE, null, 150, 1, false, false, skill -> skill == PURPLE, i -> 0);
+        assertNull(SkillSelector.select(WAND_MODE, SUPERNOVA, 150, 1, false, false, skill -> true, i -> 0, ICE_READY));
+        var fallback = SkillSelector.select(ESCALATE, null, 150, 1, false, false, skill -> skill == PURPLE, i -> 0, ICE_READY);
         assertNotNull(fallback);
         assertFalse(fallback.ultimate());
         for (int seed = 0; seed < 50; seed++) {
-            var cast = SkillSelector.select(CHAOS, null, 150, 1, false, false, skill -> true, new Random(seed)::nextInt);
+            var cast = SkillSelector.select(CHAOS, null, 150, 1, false, false, skill -> true, new Random(seed)::nextInt, ICE_READY);
             assertFalse(cast.ultimate());
         }
     }
 
+    @Test
+    void onlyOpeningIceDomainCountsAsAnUltimate() {
+        assertTrue(new SkillSelector.Cast(ICE_DOMAIN, ICE_DOMAIN_CAST).ultimate());
+        for (int action : Set.of(ICE_LANCE, ICE_AURA, ICE_SLASH)) {
+            assertFalse(new SkillSelector.Cast(ICE_DOMAIN, action).ultimate());
+        }
+    }
+
+    @Test
+    void escalateUsesIceAbilitiesAppropriateToEachThreat() {
+        assertEquals(Set.of(ICE_LANCE, ICE_AURA), variants(sample(ESCALATE, 20, 1, false), ICE_DOMAIN));
+        assertEquals(Set.of(ICE_LANCE, ICE_AURA, ICE_SLASH), variants(sample(ESCALATE, 20, 3, false), ICE_DOMAIN));
+        var all = Set.of(ICE_DOMAIN_CAST, ICE_LANCE, ICE_AURA, ICE_SLASH);
+        assertEquals(all, variants(sample(ESCALATE, 150, 1, false), ICE_DOMAIN));
+        assertEquals(all, variants(sample(ESCALATE, 20, 1, true), ICE_DOMAIN));
+    }
+
+    @Test
+    void chaosAndBossEscalateKeepTheSmallAbilitiesWhenTheUltimateIsUnavailable() {
+        for (var mode : Set.of(CHAOS, ESCALATE)) {
+            assertEquals(Set.of(ICE_DOMAIN_CAST, ICE_LANCE, ICE_AURA, ICE_SLASH),
+                    iceVariants(mode, true, false, true));
+            assertEquals(Set.of(ICE_LANCE, ICE_AURA, ICE_SLASH), iceVariants(mode, false, false, true));
+            assertEquals(Set.of(ICE_LANCE, ICE_AURA, ICE_SLASH), iceVariants(mode, true, false, false));
+        }
+    }
+
+    @Test
+    void followWandOpensOnceThenRotatesNearbyAbilitiesAndPrefersRangeOrCrowds() {
+        assertEquals(ICE_DOMAIN_CAST, followIce(8, 1, true, false, ICE_DOMAIN_CAST, true));
+        assertEquals(ICE_AURA, followIce(8, 1, true, true, ICE_DOMAIN_CAST, true));
+        assertEquals(ICE_SLASH, followIce(8, 1, false, true, ICE_AURA, false));
+        assertEquals(ICE_LANCE, followIce(8, 1, false, true, ICE_SLASH, false));
+        assertEquals(ICE_AURA, followIce(8, 1, false, true, ICE_LANCE, false));
+        assertEquals(ICE_SLASH, followIce(12, 1, false, false, ICE_DOMAIN_CAST, true));
+        assertEquals(ICE_SLASH, followIce(22, 3, false, false, ICE_DOMAIN_CAST, true));
+        assertEquals(ICE_LANCE, followIce(22, 1, true, false, ICE_DOMAIN_CAST, false));
+    }
+
+    @Test
+    void activeDomainPrioritizesTheComboInAutomaticModesWhileRespectingTheBlacklist() {
+        for (var mode : Set.of(CHAOS, ESCALATE)) {
+            var ice = new SkillSelector.IceContext(64, true, ICE_DOMAIN_CAST, true);
+            assertEquals(new SkillSelector.Cast(ICE_DOMAIN, ICE_AURA),
+                    SkillSelector.select(mode, null, 20, 1, false, true, s -> true, i -> 0, ice));
+            assertEquals(STONE_CANNON,
+                    SkillSelector.select(mode, null, 20, 1, false, true, s -> s == STONE_CANNON, i -> 0, ice).skill());
+        }
+        assertFalse(SkillSelector.isAllowed(ICE_DOMAIN, Set.of(), Set.of("ICE_DOMAIN"), s -> true));
+        assertTrue(SkillSelector.isAllowed(ICE_DOMAIN, Set.of("ICE_DOMAIN"), Set.of(), s -> true));
+    }
+
+    private static Set<Integer> iceVariants(SkillSelector.Mode mode, boolean ultimates, boolean active, boolean ready) {
+        Random random = new Random(42);
+        var ice = new SkillSelector.IceContext(64, active, ICE_DOMAIN_CAST, ready);
+        return IntStream.range(0, 100).mapToObj(i -> SkillSelector.select(mode, null, 150, 1, false, ultimates,
+                        s -> s == ICE_DOMAIN, random::nextInt, ice))
+                .map(SkillSelector.Cast::subAction).collect(Collectors.toSet());
+    }
+
+    private static int followIce(double range, int count, boolean ultimates, boolean active, int previous, boolean ready) {
+        return SkillSelector.select(WAND_MODE, ICE_DOMAIN, 150, count, false, ultimates, s -> s == ICE_DOMAIN,
+                i -> 0, new SkillSelector.IceContext(range * range, active, previous, ready)).subAction();
+    }
+
     private static SkillSelector.Cast pick(SkillSelector.Mode mode, GodWandSkill wand, float health, int count,
                                            boolean revenge, Set<GodWandSkill> available) {
-        return SkillSelector.select(mode, wand, health, count, revenge, true, available::contains, new Random(42)::nextInt);
+        return SkillSelector.select(mode, wand, health, count, revenge, true, available::contains, new Random(42)::nextInt, ICE_READY);
     }
 
     private static Set<SkillSelector.Cast> sample(SkillSelector.Mode mode, float health, int count, boolean revenge) {
         Random random = new Random(42);
         return IntStream.range(0, 1_000)
-                .mapToObj(i -> SkillSelector.select(mode, null, health, count, revenge, true, skill -> true, random::nextInt))
+                .mapToObj(i -> SkillSelector.select(mode, null, health, count, revenge, true, skill -> true, random::nextInt, ICE_READY))
                 .collect(Collectors.toSet());
     }
 

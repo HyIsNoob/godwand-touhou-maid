@@ -4,12 +4,12 @@ Give your maid a God Wand and let her watch your back. She'll go after nearby en
 
 ## Install
 
-Pick the addon JAR for your Minecraft version and mod loader. Put it in your `mods` folder alongside God Wand 1.8.1 or newer and the matching Touhou Little Maid build. For multiplayer, install all three mods on both the server and your game. [God Wand downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand/files/all)
+Pick the addon JAR for your Minecraft version and mod loader. Put it in your `mods` folder alongside God Wand 1.8.1 or newer and the matching Touhou Little Maid build. Ice Domain requires a God Wand 1.9.0 build with API 3 or later. For multiplayer, install all three mods on both the server and your game. [God Wand downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand/files/all)
 
 | Minecraft | Loader | Touhou Little Maid | Addon JAR |
 | --- | --- | --- | --- |
-| 1.20.1 | Forge 47.3.0 or newer | [1.5.3 or newer](https://modrinth.com/mod/touhou-little-maid/version/g1SKoGQJ) | `godwand-tlm-forge-1.20.1-1.0.3.jar` |
-| 1.21.1 | NeoForge 21.1.72 or newer | [1.5.4 or newer](https://modrinth.com/mod/touhou-little-maid/version/OWz8ZVwo) | `godwand-tlm-neoforge-1.21.1-1.0.3.jar` |
+| 1.20.1 | Forge 47.3.0 or newer | [1.5.3 or newer](https://modrinth.com/mod/touhou-little-maid/version/g1SKoGQJ) | `godwand-tlm-forge-1.20.1-1.0.4.jar` |
+| 1.21.1 | NeoForge 21.1.72 or newer | [1.5.4 or newer](https://modrinth.com/mod/touhou-little-maid/version/OWz8ZVwo) | `godwand-tlm-neoforge-1.21.1-1.0.4.jar` |
 
 ## Get your maid casting
 
@@ -44,16 +44,22 @@ Splash damage also respects both PvP settings and spares the maid's owner and te
 
 ## Limit big spells
 
-Maids share one active slot across the server for Supernova, I Am Atomic, Fuga, Silent Gate, Sword Rain, and Hollow Nuke. When the slot is occupied, **Escalate** and **Chaos** can pick an allowed lighter spell. **Follow wand** waits if its selected spell needs the slot.
+Maids share one active slot across the server for Supernova, I Am Atomic, Fuga, Silent Gate, Sword Rain, Hollow Nuke, and opening Ice Domain. When the slot is occupied, **Escalate** and **Chaos** can pick an allowed lighter spell. **Follow wand** can use Ice Domain's smaller moves while the slot is busy.
 
 Set `maxConcurrentUltimates` in `godwand_tlm-server.toml` to change the limit. The default is `1`. Use `0` to disable maid ultimates or a higher number to let more maids cast at once. This limit applies to maid casts.
+
+## Try Ice Domain
+
+Select **Ice Domain** on the wand and give it to a maid in **Follow wand**. She opens the dome when the ultimate slot is available, then rotates between **Frost Aura** against close enemies, **World Slash** against groups or enemies at medium range, and **Frost Lance** against distant targets. The dome holds the slot until it fades. Its smaller moves use the normal spell cooldown and work even when maid ultimates are off.
+
+In **Escalate**, ordinary enemies can get Frost Lance or Frost Aura. Tougher fights add World Slash, and bosses or enemies that just hurt you can bring out the dome. **Chaos** can pick any of the four moves. To block the whole group, block **Ice Domain** in **Task Config**.
 
 ## Try Hollow Nuke
 
 1. Choose **Escalate** in **Task Config**, block every spell except **Purple**, then save.
 2. With your maid ready to cast, put a Warden where she can see it. She'll pick Hollow Nuke for a boss. She can also use it against a mob that hit you in the last five seconds.
 
-See what's new in the [1.0.3 changelog](CHANGELOG.md).
+See what's new in the [1.0.4 changelog](CHANGELOG.md).
 
 <details>
 <summary>More server settings</summary>
@@ -65,7 +71,7 @@ See what's new in the [1.0.3 changelog](CHANGELOG.md).
 <details>
 <summary>Build from source</summary>
 
-Install Java 17 and 21. Put `godwand-forge-1.20.1-1.8.4.jar` and `godwand-neoforge-1.8.4.jar` with God Wand's Addons API (API version 2 or newer) in `libs/`, or pass `-PgodWandDir=<release directory>`. The build downloads Touhou Little Maid from Modrinth Maven.
+Install Java 17 and 21. Put the God Wand API 3 JARs in `libs/`, or pass `-PgodWandDir=<directory containing both JARs>`. The current filenames are `godwand-forge-1.20.1-1.9.0-dev.jar` and `godwand-neoforge-1.9.0-dev.jar`. Use `-PgodWandVersion=1.9.0` with the final 1.9.0 JARs. The build downloads Touhou Little Maid from Modrinth Maven.
 
 ```powershell
 .\gradlew.bat test build --no-daemon --max-workers=1 --console=plain

@@ -12,14 +12,14 @@ class MaidConfigTest {
     @Test
     void saveWritesMenuFieldsAndPreservesTheOtherConfigValues() {
         var fixture = new Fixture();
-        var requested = WandSettings.from(CHAOS, true, List.of("ATOMIC", "EARTH_DRILL"), true);
+        var requested = WandSettings.from(CHAOS, true, List.of("ATOMIC", "EARTH_DRILL", "ICE_DOMAIN"), true);
         assertFalse(fixture.config.wandSettings().pvpRetaliation());
         fixture.config.saveWandSettings(requested, () -> {
             assertEquals(requested, fixture.config.wandSettings());
             assertEquals(List.of("FUGA"), fixture.config.enabledSkills.get());
             assertEquals(80, fixture.config.normalCooldown.get());
             assertEquals(1, fixture.config.maxConcurrentUltimates.get());
-            assertEquals(List.of("FUTURE_SPELL", "ATOMIC", "EARTH_DRILL"), fixture.config.disabledSkills.get());
+            assertEquals(List.of("FUTURE_SPELL", "ATOMIC", "EARTH_DRILL", "ICE_DOMAIN"), fixture.config.disabledSkills.get());
         });
         assertEquals(requested, fixture.config.wandSettings());
     }

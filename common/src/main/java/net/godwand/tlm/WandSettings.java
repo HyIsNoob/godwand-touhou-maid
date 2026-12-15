@@ -4,12 +4,14 @@ import net.godwand.api.GodWandSkill;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static net.godwand.api.GodWandSkill.*;
 
 record WandSettings(SkillSelector.Mode mode, boolean terrainDamage, int blacklist, boolean pvpRetaliation) {
-    static final List<GodWandSkill> SKILLS = List.of(ATOMIC, BLOCK_DOMINION, EARTH_DRILL, FUGA, PURPLE,
-            SILENT_GATE, STONE_CANNON, SUPERNOVA, SWORD_RAIN);
+    static final List<GodWandSkill> SKILLS = Stream.concat(
+            Stream.of(ATOMIC, BLOCK_DOMINION, EARTH_DRILL, FUGA, PURPLE, SILENT_GATE, STONE_CANNON, SUPERNOVA, SWORD_RAIN),
+            Stream.ofNullable(SkillSelector.ICE_SKILL)).toList();
     static final int ALL_SKILLS = (1 << SKILLS.size()) - 1;
     static final int MODE_BUTTON = 0;
     static final int TERRAIN_BUTTON = 1;

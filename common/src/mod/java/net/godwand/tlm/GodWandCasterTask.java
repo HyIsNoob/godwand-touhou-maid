@@ -35,6 +35,8 @@ final class GodWandCasterTask implements IRangedAttackTask {
     private static final ResourceLocation UID = ResourceLocation.tryParse("godwand_tlm:god_wand_caster");
     private static final ResourceLocation WAND_ITEM = ResourceLocation.tryParse("godwand:god_wand");
     private static final String NEXT_CAST_TICK = "godwand_tlm:next_cast_tick";
+    private static final String NEXT_ICE_DOMAIN_TICK = "godwand_tlm:next_ice_domain_tick";
+    private static final String LAST_ICE_ACTION = "godwand_tlm:last_ice_action";
     private static final int TARGET_REFRESH_TICKS = 10;
     private static final double CROWD_RADIUS = 8.0;
 
@@ -140,7 +142,8 @@ final class GodWandCasterTask implements IRangedAttackTask {
             return;
         }
         long now = level.getGameTime();
-        long nextCast = maid.getPersistentData().getLong(NEXT_CAST_TICK);
+        var castData = maid.getPersistentData();
+        long nextCast = castData.getLong(NEXT_CAST_TICK);
         if (!CastCooldown.ready(now, nextCast, GodWandApi.isEntityCasting(maid))) {
             return;
         }
@@ -159,17 +162,24 @@ final class GodWandCasterTask implements IRangedAttackTask {
         GodWandSkill wandSkill = mode == SkillSelector.Mode.WAND_MODE ? GodWandApi.getSkill(maid.getMainHandItem()) : null;
         float maxHealth = target.getMaxHealth();
         boolean ownerRevenge = target == attacker;
-        int nearbyHostiles = mode == SkillSelector.Mode.ESCALATE && !ownerRevenge && maxHealth < 60
-                ? countHostiles(maid, target, level) : 0;
         var enabled = config.enabledSkills.get();
         var disabled = config.disabledSkills.get();
+        GodWandSkill iceSkill = SkillSelector.ICE_SKILL;
+        boolean considersIce = (mode != SkillSelector.Mode.WAND_MODE || wandSkill == iceSkill)
+                && SkillSelector.isAllowed(iceSkill, enabled, disabled, GodWandApi::isSkillEnabled);
+        boolean activeIce = considersIce && GodWandApi.hasActiveIceDomain(maid);
+        boolean countForEscalation = mode == SkillSelector.Mode.ESCALATE && !ownerRevenge && maxHealth < 60;
+        int nearbyHostiles = countForEscalation || activeIce || considersIce && mode == SkillSelector.Mode.WAND_MODE
+                ? countHostiles(maid, target, level) : 0;
+        var ice = new SkillSelector.IceContext(maid.distanceToSqr(target), activeIce,
+                castData.getInt(LAST_ICE_ACTION), now >= castData.getLong(NEXT_ICE_DOMAIN_TICK));
         var ultimates = MaidHooks.ultimateLimit(level.getServer());
         int maximum = config.maxConcurrentUltimates.get();
         var maidId = maid.getUUID();
         SkillSelector.Cast cast = SkillSelector.select(mode, wandSkill, maxHealth, nearbyHostiles,
                 ownerRevenge, ultimates.hasRoom(maidId, maximum),
                 skill -> SkillSelector.isAllowed(skill, enabled, disabled, GodWandApi::isSkillEnabled),
-                maid.getRandom()::nextInt);
+                maid.getRandom()::nextInt, ice);
         if (cast == null) {
             return;
         }
@@ -186,7 +196,15 @@ final class GodWandCasterTask implements IRangedAttackTask {
                 : launch.getAsBoolean();
         if (started) {
             long expiry = CastCooldown.afterCast(now, cast, config.normalCooldown.get(), config.ultimateCooldown.get());
-            maid.getPersistentData().putLong(NEXT_CAST_TICK, expiry);
+            if (cast.opensIceDomain()) {
+                // Cool down the opening separately so the maid can use the other abilities after channeling.
+                castData.putLong(NEXT_ICE_DOMAIN_TICK, expiry);
+                expiry = now + config.normalCooldown.get();
+            }
+            castData.putLong(NEXT_CAST_TICK, expiry);
+            if (cast.skill() == iceSkill) {
+                castData.putInt(LAST_ICE_ACTION, cast.subAction());
+            }
             if (GodWandApi.isEntityCasting(maid)) {
                 holdPosition(maid, target);
             }

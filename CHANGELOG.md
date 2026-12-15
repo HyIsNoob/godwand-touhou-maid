@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- With God Wand 1.9.0 and API 3, maids can open Ice Domain and use Frost Lance, Frost Aura, and World Slash.
+- The dome takes an ultimate slot until it fades. The three follow-up moves can be used while the dome is up or when maid ultimates are off.
+- The **Ice Domain** entry in **Task Config** blocks all four moves. The existing terrain damage toggle applies to them too.
+
 ## 1.0.3
 
 - Maids rise into the air during Sword Rain and land safely when the spell ends or is interrupted. Low ceilings limit how high they can rise.
