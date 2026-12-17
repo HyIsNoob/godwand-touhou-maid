@@ -9,9 +9,11 @@ import java.util.stream.Stream;
 import static net.godwand.api.GodWandSkill.*;
 
 record WandSettings(SkillSelector.Mode mode, boolean terrainDamage, int blacklist, boolean pvpRetaliation) {
-    static final List<GodWandSkill> SKILLS = Stream.concat(
+    static final List<String> SKILLS = Stream.concat(Stream.concat(
             Stream.of(ATOMIC, BLOCK_DOMINION, EARTH_DRILL, FUGA, PURPLE, SILENT_GATE, STONE_CANNON, SUPERNOVA, SWORD_RAIN),
-            Stream.ofNullable(SkillSelector.ICE_SKILL)).toList();
+            Stream.of(SkillSelector.ICE_SKILL, SkillSelector.CRIMSON_SKILL).filter(skill -> skill != null))
+            .map(GodWandSkill::name), SkillSelector.CRIMSON_SKILL == null ? Stream.empty()
+                    : Stream.of(SkillSelector.EVENT_HORIZON_NAME)).toList();
     static final int ALL_SKILLS = (1 << SKILLS.size()) - 1;
     static final int MODE_BUTTON = 0;
     static final int TERRAIN_BUTTON = 1;
@@ -30,7 +32,7 @@ record WandSettings(SkillSelector.Mode mode, boolean terrainDamage, int blacklis
                              boolean pvpRetaliation) {
         int blacklist = 0;
         for (int i = 0; i < SKILLS.size(); i++) {
-            if (disabled.contains(SKILLS.get(i).name())) {
+            if (disabled.contains(SKILLS.get(i))) {
                 blacklist |= 1 << i;
             }
         }
@@ -45,7 +47,7 @@ record WandSettings(SkillSelector.Mode mode, boolean terrainDamage, int blacklis
         List<String> disabled = new ArrayList<>();
         for (int i = 0; i < SKILLS.size(); i++) {
             if (isBlocked(i)) {
-                disabled.add(SKILLS.get(i).name());
+                disabled.add(SKILLS.get(i));
             }
         }
         return disabled;
@@ -67,14 +69,14 @@ record WandSettings(SkillSelector.Mode mode, boolean terrainDamage, int blacklis
         return null;
     }
 
-    // Forge 1.20.1 sends a signed short. The all-ones loading marker uses the unused mode index 3.
+    // The blacklist travels in a separate DataSlot because Forge sends signed shorts.
     int encode() {
-        return (pvpRetaliation ? PVP_RETALIATION : 0) | (blacklist << 3) | (terrainDamage ? 4 : 0) | mode.ordinal();
+        return (pvpRetaliation ? PVP_RETALIATION : 0) | (terrainDamage ? 4 : 0) | mode.ordinal();
     }
 
-    static WandSettings decode(int data) {
+    static WandSettings decode(int data, int blacklist) {
         int mode = data & 3;
         return new WandSettings(mode < MODES.length ? MODES[mode] : SkillSelector.Mode.ESCALATE,
-                (data & 4) != 0, (data >>> 3) & ALL_SKILLS, (data & PVP_RETALIATION) != 0);
+                (data & 4) != 0, blacklist & ALL_SKILLS, (data & PVP_RETALIATION) != 0);
     }
 }

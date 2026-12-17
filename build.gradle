@@ -1,6 +1,6 @@
 subprojects {
     group = 'net.godwand.tlm'
-    version = '1.0.4'
+    version = '1.0.5'
 
     repositories {
         mavenCentral()
@@ -14,7 +14,7 @@ subprojects {
         String filename = "${artifact}-${godWandVersion}.jar"
         File local = rootProject.file("libs/${filename}")
         File releaseDir = rootProject.file(providers.gradleProperty('godWandDir')
-                .orElse('D:/fileluu/Tools/GodWand/work/1.9.0/build/release').get())
+                .orElse('D:/fileluu/Tools/GodWand/work/1.10.0/build/release').get())
         File jar = local.isFile() ? local : new File(releaseDir, filename)
         if (!jar.isFile()) {
             throw new GradleException("Missing ${filename}. Put it in libs/ or set -PgodWandDir=<release directory>.")

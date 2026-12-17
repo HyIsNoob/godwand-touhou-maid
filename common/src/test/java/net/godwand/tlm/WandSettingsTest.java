@@ -19,7 +19,7 @@ class WandSettingsTest {
                         var settings = new WandSettings(mode, terrain, mask, retaliation);
                         short wire = (short) (settings.encode() | WandSettings.EDITABLE | WandSettings.DIRTY);
                         assertNotEquals(WandSettings.SYNC_PENDING, wire);
-                        assertEquals(settings, WandSettings.decode(wire));
+                        assertEquals(settings, WandSettings.decode(wire, (short) settings.blacklist()));
                         assertEquals(WandSettings.EDITABLE | WandSettings.DIRTY,
                                 wire & (WandSettings.EDITABLE | WandSettings.DIRTY));
                     }
@@ -40,7 +40,7 @@ class WandSettingsTest {
         assertEquals(settings.terrainDamage(), retaliation.terrainDamage());
         assertEquals(settings.blacklist(), retaliation.blacklist());
         assertEquals(settings, retaliation.edit(WandSettings.RETALIATION_BUTTON));
-        int atomic = WandSettings.SKILLS.indexOf(GodWandSkill.ATOMIC);
+        int atomic = WandSettings.SKILLS.indexOf(GodWandSkill.ATOMIC.name());
         var edited = settings.edit(WandSettings.FIRST_SKILL_BUTTON + atomic);
         assertEquals(Set.of("SUPERNOVA"), Set.copyOf(edited.disabledSkills()));
         assertEquals(ESCALATE, edited.mode());
@@ -54,16 +54,16 @@ class WandSettingsTest {
     @Test
     void everyMaidSkillCanBeToggledAndWrittenAsAConfigName() {
         var settings = WandSettings.from(WAND_MODE, true, List.of(), true);
-        assertEquals(10, WandSettings.SKILLS.size());
-        assertTrue(WandSettings.SKILLS.contains(GodWandSkill.ICE_DOMAIN));
-        assertFalse(WandSettings.SKILLS.contains(GodWandSkill.SPATIAL_PATH));
-        assertFalse(WandSettings.SKILLS.contains(GodWandSkill.SINGULARITY));
+        assertEquals(12, WandSettings.SKILLS.size());
+        assertTrue(WandSettings.SKILLS.containsAll(List.of("ICE_DOMAIN", "CRIMSON_SHRINE", "EVENT_HORIZON")));
+        assertFalse(WandSettings.SKILLS.contains("SPATIAL_PATH"));
+        assertFalse(WandSettings.SKILLS.contains("SINGULARITY"));
         for (int i = 0; i < WandSettings.SKILLS.size(); i++) {
             settings = settings.edit(WandSettings.FIRST_SKILL_BUTTON + i);
             assertTrue(settings.isBlocked(i));
         }
         assertEquals(WandSettings.ALL_SKILLS, settings.blacklist());
-        assertEquals(10, settings.disabledSkills().size());
+        assertEquals(12, settings.disabledSkills().size());
         assertTrue(settings.disabledSkills().stream().allMatch(SkillSelector::isCastableName));
         assertEquals(settings, WandSettings.from(WAND_MODE, true, settings.disabledSkills(), true));
     }

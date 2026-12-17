@@ -37,11 +37,17 @@ public final class MaidHooks {
         ULTIMATES.remove(server);
     }
 
-    static BooleanSupplier trackUltimate(EntityMaid maid, GodWandSkill skill) {
-        if (skill == SkillSelector.ICE_SKILL) {
+    static BooleanSupplier trackUltimate(EntityMaid maid, SkillSelector.Cast cast) {
+        if (cast.opensCrimsonShrine()) {
+            return () -> GodWandApi.hasActiveCrimsonShrine(maid);
+        }
+        if (cast.opensEventHorizon()) {
+            return () -> GodWandApi.hasActiveEventHorizon(maid);
+        }
+        if (cast.opensIceDomain()) {
             return () -> GodWandApi.hasActiveIceDomain(maid);
         }
-        if (skill == GodWandSkill.SUPERNOVA) {
+        if (cast.skill() == GodWandSkill.SUPERNOVA) {
             // Supernova uses its own queue through the end of crater carving.
             var tasks = SupernovaTasks.godwandTlm$getActiveTasks();
             var task = tasks.stream().filter(active -> active.caster == maid).reduce((a, b) -> b).orElse(null);

@@ -37,6 +37,8 @@ final class GodWandCasterTask implements IRangedAttackTask {
     private static final String NEXT_CAST_TICK = "godwand_tlm:next_cast_tick";
     private static final String NEXT_ICE_DOMAIN_TICK = "godwand_tlm:next_ice_domain_tick";
     private static final String LAST_ICE_ACTION = "godwand_tlm:last_ice_action";
+    private static final String NEXT_DOMAIN_TICK = "godwand_tlm:next_companion_domain_tick";
+    private static final String LAST_CRIMSON_ACTION = "godwand_tlm:last_crimson_action";
     private static final int TARGET_REFRESH_TICKS = 10;
     private static final double CROWD_RADIUS = 8.0;
 
@@ -108,6 +110,20 @@ final class GodWandCasterTask implements IRangedAttackTask {
             return false;
         }
 
+        if (SkillSelector.CRIMSON_SKILL != null && maid.level() instanceof ServerLevel level
+                && GodWandApi.hasActiveEventHorizon(maid) && horizonAllowed(maid, GodWandTlmMod.CONFIG)) {
+            LivingEntity attacker = recentOwnerAttacker(maid);
+            for (LivingEntity trapped : GodWandApi.getEventHorizonTargets(maid)) {
+                if (validEnemy(maid, trapped, attacker)) {
+                    if (level.getGameTime() >= maid.getPersistentData().getLong(NEXT_CAST_TICK)) {
+                        launch(maid, trapped, level, GodWandTlmMod.CONFIG,
+                                new SkillSelector.Cast(GodWandSkill.PURPLE, CastOptions.PURPLE_SHOT));
+                    }
+                    return true;
+                }
+            }
+        }
+
         if (maid.tickCount % TARGET_REFRESH_TICKS == 0) {
             target = findTarget(maid, target);
             brain.setMemory(MemoryModuleType.ATTACK_TARGET, target);
@@ -173,42 +189,62 @@ final class GodWandCasterTask implements IRangedAttackTask {
                 ? countHostiles(maid, target, level) : 0;
         var ice = new SkillSelector.IceContext(maid.distanceToSqr(target), activeIce,
                 castData.getInt(LAST_ICE_ACTION), now >= castData.getLong(NEXT_ICE_DOMAIN_TICK));
+        boolean newDomains = SkillSelector.CRIMSON_SKILL != null;
+        boolean crimsonActive = newDomains && GodWandApi.hasActiveCrimsonShrine(maid);
+        boolean domainReady = newDomains && now >= castData.getLong(NEXT_DOMAIN_TICK);
+        var domains = new SkillSelector.DomainContext(crimsonActive, castData.getInt(LAST_CRIMSON_ACTION),
+                domainReady, domainReady && horizonAllowed(maid, config) && !GodWandApi.hasActiveEventHorizon(maid));
         var ultimates = MaidHooks.ultimateLimit(level.getServer());
         int maximum = config.maxConcurrentUltimates.get();
         var maidId = maid.getUUID();
         SkillSelector.Cast cast = SkillSelector.select(mode, wandSkill, maxHealth, nearbyHostiles,
                 ownerRevenge, ultimates.hasRoom(maidId, maximum),
                 skill -> SkillSelector.isAllowed(skill, enabled, disabled, GodWandApi::isSkillEnabled),
-                maid.getRandom()::nextInt, ice);
-        if (cast == null) {
-            return;
+                maid.getRandom()::nextInt, ice, domains);
+        if (cast != null) {
+            launch(maid, target, level, config, cast);
         }
+    }
 
+    private static void launch(EntityMaid maid, LivingEntity target, ServerLevel level, MaidConfig config, SkillSelector.Cast cast) {
         CastOptions options = CastOptions.of(config.chargeLevel.get(), config.allowTerrainDamage.get())
                 .withSubAction(cast.subAction());
         if (cast.skill() == GodWandSkill.FUGA) {
             maid.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
         }
-        LivingEntity aim = target;
-        BooleanSupplier launch = () -> GodWandApi.castAsEntity(maid, cast.skill(), aim, options);
+        BooleanSupplier launch = () -> GodWandApi.castAsEntity(maid, cast.skill(), target, options);
         boolean started = cast.ultimate()
-                ? ultimates.tryStart(maidId, maximum, () -> launch.getAsBoolean() ? MaidHooks.trackUltimate(maid, cast.skill()) : null)
+                ? MaidHooks.ultimateLimit(level.getServer()).tryStart(maid.getUUID(), config.maxConcurrentUltimates.get(),
+                        () -> launch.getAsBoolean() ? MaidHooks.trackUltimate(maid, cast) : null)
                 : launch.getAsBoolean();
         if (started) {
+            var castData = maid.getPersistentData();
+            long now = level.getGameTime();
             long expiry = CastCooldown.afterCast(now, cast, config.normalCooldown.get(), config.ultimateCooldown.get());
-            if (cast.opensIceDomain()) {
+            if (cast.opensDomain()) {
                 // Cool down the opening separately so the maid can use the other abilities after channeling.
-                castData.putLong(NEXT_ICE_DOMAIN_TICK, expiry);
+                castData.putLong(cast.opensIceDomain() ? NEXT_ICE_DOMAIN_TICK : NEXT_DOMAIN_TICK, expiry);
                 expiry = now + config.normalCooldown.get();
             }
             castData.putLong(NEXT_CAST_TICK, expiry);
-            if (cast.skill() == iceSkill) {
+            if (cast.skill() == SkillSelector.ICE_SKILL) {
                 castData.putInt(LAST_ICE_ACTION, cast.subAction());
+            }
+            if (cast.skill() == SkillSelector.CRIMSON_SKILL) {
+                castData.putInt(LAST_CRIMSON_ACTION, cast.subAction());
             }
             if (GodWandApi.isEntityCasting(maid)) {
                 holdPosition(maid, target);
             }
         }
+    }
+
+    private static boolean horizonAllowed(EntityMaid maid, MaidConfig config) {
+        return !config.disabledSkills.get().contains(SkillSelector.EVENT_HORIZON_NAME)
+                && (config.selectionMode.get() != SkillSelector.Mode.WAND_MODE
+                    || GodWandApi.getSkill(maid.getMainHandItem()) == GodWandSkill.PURPLE)
+                && SkillSelector.isAllowed(GodWandSkill.PURPLE, config.enabledSkills.get(),
+                        config.disabledSkills.get(), GodWandApi::isSkillEnabled);
     }
 
     private static int countHostiles(EntityMaid maid, LivingEntity target, ServerLevel level) {
@@ -218,17 +254,20 @@ final class GodWandCasterTask implements IRangedAttackTask {
     }
 
     private static boolean validTarget(EntityMaid maid, LivingEntity target, LivingEntity attacker) {
-        if (target == null || target == maid || !target.isAlive() || target.level() != maid.level()
-                || (!(target instanceof Enemy) && target != attacker) || maid.isAlliedTo(target)
-                || target.getUUID().equals(maid.getOwnerUUID())) {
+        if (target == null || target.level() != maid.level() || !validEnemy(maid, target, attacker)) {
             return false;
         }
         float range = maid.searchRadius();
         if (maid.distanceToSqr(target) > range * range || !maid.isWithinRestriction(target.blockPosition())) {
             return false;
         }
-        boolean canAttack = target instanceof Player player ? canRetaliateAgainst(maid, player, attacker) : maid.canAttack(target);
-        return canAttack && maid.hasLineOfSight(target);
+        return maid.hasLineOfSight(target);
+    }
+
+    private static boolean validEnemy(EntityMaid maid, LivingEntity target, LivingEntity attacker) {
+        return target != maid && target.isAlive() && (target instanceof Enemy || target == attacker)
+                && !maid.isAlliedTo(target) && !target.getUUID().equals(maid.getOwnerUUID())
+                && (target instanceof Player player ? canRetaliateAgainst(maid, player, attacker) : maid.canAttack(target));
     }
 
     private static boolean canRetaliateAgainst(EntityMaid maid, Player player, LivingEntity recentAttacker) {
@@ -258,7 +297,7 @@ final class GodWandCasterTask implements IRangedAttackTask {
         maid.getNavigation().stop();
         var brain = maid.getBrain();
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
-        if (target != null && target.isAlive()) {
+        if (target != null && target.isAlive() && target.level() == maid.level()) {
             brain.setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(target, true));
             faceTarget(maid, target);
         }

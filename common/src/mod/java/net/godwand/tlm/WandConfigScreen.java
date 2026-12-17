@@ -25,11 +25,12 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
     private Button closeButton;
     private Button targetsButton;
     private int displayedState;
+    private int displayedBlacklist;
 
     WandConfigScreen(WandConfigMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 314;
-        imageHeight = 236;
+        imageHeight = WandSettings.SKILLS.size() > 10 ? 257 : 236;
     }
 
     @Override
@@ -70,7 +71,7 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
         graphics.drawString(font, label("blacklist"), LEFT_COLUMN, 80, 0xFFFFFFFF, false);
         Component status = status();
         if (status != null) {
-            graphics.drawString(font, status, LEFT_COLUMN, 198, 0xFFEEEEEE, false);
+            graphics.drawString(font, status, LEFT_COLUMN, imageHeight - 38, 0xFFEEEEEE, false);
         }
     }
 
@@ -81,7 +82,7 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
 
     private Button footerButton(int x, String key, Runnable action) {
         return addRenderableWidget(Button.builder(label(key), button -> action.run())
-                .bounds(leftPos + x, topPos + 210, 94, BUTTON_HEIGHT).build());
+                .bounds(leftPos + x, topPos + imageHeight - 26, 94, BUTTON_HEIGHT).build());
     }
 
     private void send(int action) {
@@ -92,14 +93,16 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
 
     private void updateButtons() {
         int state = menu.state();
-        if (state == displayedState) {
+        int blacklist = menu.blacklist();
+        if (state == displayedState && blacklist == displayedBlacklist) {
             return;
         }
         displayedState = state;
+        displayedBlacklist = blacklist;
         boolean loaded = state != WandSettings.SYNC_PENDING;
         boolean editable = loaded && (state & WandSettings.EDITABLE) != 0;
         boolean dirty = loaded && (state & WandSettings.DIRTY) != 0;
-        WandSettings settings = WandSettings.decode(loaded ? state : SkillSelector.Mode.ESCALATE.ordinal());
+        WandSettings settings = WandSettings.decode(loaded ? state : SkillSelector.Mode.ESCALATE.ordinal(), blacklist);
         modeButton.setMessage(label("mode", label("mode." + settings.mode().name().toLowerCase(Locale.ROOT))));
         terrainButton.setMessage(label("terrain", label(settings.terrainDamage() ? "on" : "off")));
         retaliationButton.setMessage(label("retaliation", label(settings.pvpRetaliation() ? "on" : "off")));
@@ -108,7 +111,7 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
         retaliationButton.active = editable;
         for (int i = 0; i < skillButtons.size(); i++) {
             Button button = skillButtons.get(i);
-            Component skill = label("skill." + WandSettings.SKILLS.get(i).name().toLowerCase(Locale.ROOT));
+            Component skill = label("skill." + WandSettings.SKILLS.get(i).toLowerCase(Locale.ROOT));
             button.setMessage(label(settings.isBlocked(i) ? "unblock" : "block", skill));
             button.active = editable;
         }

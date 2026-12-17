@@ -55,7 +55,7 @@ final class MaidConfig {
             pvpRetaliation.set(next.pvpRetaliation());
             if (next.blacklist() != original.blacklist()) {
                 List<String> merged = new ArrayList<>(originalList);
-                merged.removeIf(name -> WandSettings.SKILLS.stream().anyMatch(skill -> skill.name().equals(name)));
+                merged.removeIf(WandSettings.SKILLS::contains);
                 merged.addAll(next.disabledSkills());
                 disabledSkills.set(merged);
             }

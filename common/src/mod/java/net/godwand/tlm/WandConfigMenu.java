@@ -19,6 +19,7 @@ final class WandConfigMenu extends AbstractMaidContainer {
     private final Player viewer;
     private final DataSlot state = addDataSlot(DataSlot.standalone());
     private final DataSlot feedback = addDataSlot(DataSlot.standalone());
+    private final DataSlot blacklist = addDataSlot(DataSlot.standalone());
     private WandSettings baseline;
     private WandSettings draft;
 
@@ -94,6 +95,10 @@ final class WandConfigMenu extends AbstractMaidContainer {
         return feedback.get();
     }
 
+    int blacklist() {
+        return blacklist.get();
+    }
+
     private void updateState(ServerPlayer player) {
         boolean editable = canEdit(player);
         if (!editable || draft.equals(baseline)) {
@@ -105,6 +110,7 @@ final class WandConfigMenu extends AbstractMaidContainer {
             flags |= WandSettings.DIRTY;
         }
         state.set((short) (draft.encode() | flags));
+        blacklist.set(draft.blacklist());
     }
 
     private void save() {

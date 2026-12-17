@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5
+
+- Maids can open Crimson Shrine and use Rend, Cleave, and World Slash.
+- Maids with Purple can open Event Horizon and fire Hollow Purple at trapped enemies from outside the room.
+- Both domains share the maid ultimate limit. Task Config lets you block Crimson Shrine and Event Horizon separately.
+- The two new domains require God Wand 1.10.0 with Addon API 5 or newer. Existing maid skills remain available on compatible older versions.
+
 ## 1.0.4
 
 - With God Wand 1.9.0 and API 3, maids can open Ice Domain and use Frost Lance, Frost Aura, and World Slash.
