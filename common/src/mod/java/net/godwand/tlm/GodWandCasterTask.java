@@ -240,11 +240,14 @@ final class GodWandCasterTask implements IRangedAttackTask {
     }
 
     private static boolean horizonAllowed(EntityMaid maid, MaidConfig config) {
+        // Own toggle: turning Purple off in the maid menu must not block Event Horizon.
+        var enabled = config.enabledSkills.get();
         return !config.disabledSkills.get().contains(SkillSelector.EVENT_HORIZON_NAME)
+                && (enabled.isEmpty() || enabled.contains(SkillSelector.EVENT_HORIZON_NAME)
+                    || enabled.contains(GodWandSkill.PURPLE.name()))
                 && (config.selectionMode.get() != SkillSelector.Mode.WAND_MODE
                     || GodWandApi.getSkill(maid.getMainHandItem()) == GodWandSkill.PURPLE)
-                && SkillSelector.isAllowed(GodWandSkill.PURPLE, config.enabledSkills.get(),
-                        config.disabledSkills.get(), GodWandApi::isSkillEnabled);
+                && GodWandApi.isSkillEnabled(GodWandSkill.PURPLE);
     }
 
     private static int countHostiles(EntityMaid maid, LivingEntity target, ServerLevel level) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- Fixed maids not casting Event Horizon when Purple was turned off in **Task Config**. Event Horizon now works on its own toggle.
+- If Event Horizon is the only skill left on, the maid also uses it against ordinary enemies in Escalate mode.
+
 ## 1.0.5
 
 - Maids can open Crimson Shrine and use Rend, Cleave, and World Slash.

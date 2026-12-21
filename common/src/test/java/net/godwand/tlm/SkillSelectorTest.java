@@ -113,8 +113,19 @@ class SkillSelectorTest {
         assertEquals(opening, SkillSelector.select(WAND_MODE, PURPLE, 20, 1, false, true, s -> true, i -> 0, ICE_READY, ready));
         assertEquals(PURPLE_SHOT, SkillSelector.select(WAND_MODE, PURPLE, 20, 1, false, false,
                 s -> true, i -> 0, ICE_READY, ready).subAction());
-        assertNull(SkillSelector.select(WAND_MODE, PURPLE, 20, 1, false, true, s -> false, i -> 0, ICE_READY, ready));
+        var horizonOff = new SkillSelector.DomainContext(false, 0, true, false);
+        assertNull(SkillSelector.select(WAND_MODE, PURPLE, 20, 1, false, true, s -> false, i -> 0, ICE_READY, horizonOff));
         assertEquals(PURPLE_SHOT, pick(WAND_MODE, PURPLE, 20, 1, false, Set.of(PURPLE)).subAction());
+    }
+
+    @Test
+    void horizonAloneStillCastsWithPurpleAndEverythingElseDisabled() {
+        var ready = new SkillSelector.DomainContext(false, 0, true, true);
+        var opening = new SkillSelector.Cast(PURPLE, PURPLE_EVENT_HORIZON);
+        for (var mode : SkillSelector.Mode.values()) {
+            assertEquals(opening, SkillSelector.select(mode, mode == WAND_MODE ? PURPLE : null, 20, 1, false, true,
+                    s -> false, i -> 0, ICE_READY, ready), mode.name());
+        }
         assertEquals(opening, SkillSelector.select(CHAOS, null, 20, 1, false, true,
                 s -> s == PURPLE, size -> size - 1, ICE_READY, ready));
         assertEquals(opening, SkillSelector.select(ESCALATE, null, 150, 1, false, true,

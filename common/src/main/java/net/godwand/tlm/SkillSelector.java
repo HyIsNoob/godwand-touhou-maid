@@ -127,7 +127,8 @@ final class SkillSelector {
             return new Cast(CRIMSON_SKILL, openCrimson ? CRIMSON_DOMAIN_CAST
                     : nextAction(CRIMSON_ATTACKS, domains.previousCrimsonAction()));
         }
-        if (mode == Mode.WAND_MODE && wandSkill == PURPLE && openHorizon && available.test(PURPLE)) {
+        // Event Horizon has its own toggle (checked in horizonReady), so it does not need Purple enabled.
+        if (mode == Mode.WAND_MODE && wandSkill == PURPLE && openHorizon) {
             return new Cast(PURPLE, PURPLE_EVENT_HORIZON);
         }
         if (mode == Mode.WAND_MODE && ICE_SKILL != null && wandSkill == ICE_SKILL) {
@@ -191,20 +192,21 @@ final class SkillSelector {
                 return cast;
             }
         }
-        return null;
+        // Horizon is boss-tier, but if it is the only thing left enabled the maid should still open it.
+        return openHorizon ? new Cast(PURPLE, PURPLE_EVENT_HORIZON) : null;
     }
 
     private static Cast pick(List<GodWandSkill> pool, List<Integer> purpleActions, List<Integer> iceActions,
                              boolean ultimatesAllowed, boolean openIce, boolean openCrimson, boolean openHorizon, IceContext ice,
                              Predicate<GodWandSkill> enabled, IntUnaryOperator randomIndex) {
-        List<Integer> purple = ultimatesAllowed ? purpleActions : purpleActions.stream()
+        List<Integer> purple = !enabled.test(PURPLE) ? List.of() : ultimatesAllowed ? purpleActions : purpleActions.stream()
                 .filter(action -> action != PURPLE_NUKE).toList();
         if (openHorizon) {
             purple = Stream.concat(purple.stream(), Stream.of(PURPLE_EVENT_HORIZON)).toList();
         }
         boolean purpleAvailable = !purple.isEmpty();
-        List<GodWandSkill> available = pool.stream().filter(enabled)
-                .filter(skill -> skill != PURPLE || purpleAvailable).toList();
+        List<GodWandSkill> available = pool.stream()
+                .filter(skill -> skill == PURPLE ? purpleAvailable : enabled.test(skill)).toList();
         if (available.isEmpty()) {
             return null;
         }
