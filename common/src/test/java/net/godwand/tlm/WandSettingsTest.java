@@ -54,7 +54,9 @@ class WandSettingsTest {
     @Test
     void everyMaidSkillCanBeToggledAndWrittenAsAConfigName() {
         var settings = WandSettings.from(WAND_MODE, true, List.of(), true);
-        assertEquals(12, WandSettings.SKILLS.size());
+        int expected = SkillSelector.ENUMA_SKILL == null ? 12 : 13;
+        assertEquals(expected, WandSettings.SKILLS.size());
+        assertEquals(SkillSelector.ENUMA_SKILL != null, WandSettings.SKILLS.contains("ENUMA_ELISH"));
         assertTrue(WandSettings.SKILLS.containsAll(List.of("ICE_DOMAIN", "CRIMSON_SHRINE", "EVENT_HORIZON")));
         assertFalse(WandSettings.SKILLS.contains("SPATIAL_PATH"));
         assertFalse(WandSettings.SKILLS.contains("SINGULARITY"));
@@ -63,7 +65,7 @@ class WandSettingsTest {
             assertTrue(settings.isBlocked(i));
         }
         assertEquals(WandSettings.ALL_SKILLS, settings.blacklist());
-        assertEquals(12, settings.disabledSkills().size());
+        assertEquals(expected, settings.disabledSkills().size());
         assertTrue(settings.disabledSkills().stream().allMatch(SkillSelector::isCastableName));
         assertEquals(settings, WandSettings.from(WAND_MODE, true, settings.disabledSkills(), true));
     }

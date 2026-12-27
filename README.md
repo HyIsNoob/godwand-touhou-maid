@@ -4,12 +4,12 @@ Give your maid a God Wand and let her watch your back. She'll go after nearby en
 
 ## Install
 
-Pick the addon JAR for your Minecraft version and mod loader. Put it in your `mods` folder alongside God Wand 1.8.1 or newer and the matching Touhou Little Maid build. Ice Domain requires API 3 or later. Crimson Shrine and Event Horizon require a God Wand 1.10.0 build with API 5 or later. For multiplayer, install all three mods on both the server and your game. [God Wand downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand/files/all)
+Pick the addon JAR for your Minecraft version and mod loader. Put it in your `mods` folder alongside God Wand 1.8.1 or newer and the matching Touhou Little Maid build. Ice Domain requires API 3 or later. Crimson Shrine and Event Horizon require a God Wand 1.10.0 build with API 5 or later. Enuma Elish requires God Wand 1.11.0 or later. For multiplayer, install all three mods on both the server and your game. [God Wand downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand/files/all)
 
 | Minecraft | Loader | Touhou Little Maid | Addon JAR |
 | --- | --- | --- | --- |
-| 1.20.1 | Forge 47.3.0 or newer | [1.5.3 or newer](https://modrinth.com/mod/touhou-little-maid/version/g1SKoGQJ) | `godwand-tlm-forge-1.20.1-1.0.5.jar` |
-| 1.21.1 | NeoForge 21.1.72 or newer | [1.5.4 or newer](https://modrinth.com/mod/touhou-little-maid/version/OWz8ZVwo) | `godwand-tlm-neoforge-1.21.1-1.0.5.jar` |
+| 1.20.1 | Forge 47.3.0 or newer | [1.5.3 or newer](https://modrinth.com/mod/touhou-little-maid/version/g1SKoGQJ) | `godwand-tlm-forge-1.20.1-1.0.7.jar` |
+| 1.21.1 | NeoForge 21.1.72 or newer | [1.5.4 or newer](https://modrinth.com/mod/touhou-little-maid/version/OWz8ZVwo) | `godwand-tlm-neoforge-1.21.1-1.0.7.jar` |
 
 ## Get your maid casting
 
@@ -28,7 +28,7 @@ She pauses following you and gets protection from ordinary damage while she chan
 | **Follow wand** | She uses the spell selected on the wand you gave her. With Purple she can open Event Horizon and follow up with Hollow Purple. |
 
 All three modes respect the skill blacklist and spell cooldowns.
-Singularity is unavailable to maids. If an older server config allows only Singularity, choose another spell in `enabledSkills`.
+In **Follow wand**, a spell that only players can cast, such as Spatial Path, makes her use Block Dominion or Stone Cannon instead. Singularity is unavailable to maids. If an older server config allows only Singularity, choose another spell in `enabledSkills`.
 
 ## Change settings in game
 
@@ -44,7 +44,7 @@ Splash damage also respects both PvP settings and spares the maid's owner and te
 
 ## Limit big spells
 
-Maids share one active slot across the server for Supernova, I Am Atomic, Fuga, Silent Gate, Sword Rain, Hollow Nuke, Ice Domain, Crimson Shrine, and Event Horizon. The domains hold the slot until they end. Smaller moves can still be used while the slot is busy.
+Maids share one active slot across the server for Supernova, I Am Atomic, Fuga, Silent Gate, Sword Rain, Hollow Nuke, Enuma Elish, Ice Domain, Crimson Shrine, and Event Horizon. The domains hold the slot until they end. Smaller moves can still be used while the slot is busy.
 
 Set `maxConcurrentUltimates` in `godwand_tlm-server.toml` to change the limit. The default is `1`. Use `0` to disable maid ultimates or a higher number to let more maids cast at once. This limit applies to maid casts.
 
@@ -60,12 +60,18 @@ In **Escalate**, ordinary enemies can get Frost Lance or Frost Aura. Tougher fig
 - Select **Purple** on the wand to open **Event Horizon** when an ultimate slot is available. The maid follows up with Hollow Purple against trapped targets.
 - In **Escalate**, bosses and enemies that just hit you can trigger the two domains. **Chaos** can also pick them during other fights. In **Task Config**, block **Crimson Shrine** to disable its four moves, or block **Event Horizon** to keep using Purple without opening its domain.
 
+## Try Enuma Elish
+
+Select **Enuma Elish** on the wand and give it to a maid in **Follow wand**. She charges Ea for about 18 seconds, then fires the beam. She stays in place the whole time, and moving her more than two blocks cancels the spell. Her cooldown starts when the spell ends.
+
+In **Escalate**, bosses and enemies that just hit you can bring it out. **Chaos** can pick it in any fight. Ea breaks blocks only when terrain damage is on in **Task Config** and you are online in the same dimension.
+
 ## Try Hollow Nuke
 
 1. Choose **Escalate** in **Task Config**, block every spell except **Purple**, including **Event Horizon**, then save.
 2. With your maid ready to cast, put a Warden where she can see it. She'll pick Hollow Nuke for a boss. She can also use it against a mob that hit you in the last five seconds.
 
-See what's new in the [1.0.5 changelog](CHANGELOG.md).
+See what's new in the [1.0.7 changelog](CHANGELOG.md).
 
 <details>
 <summary>More server settings</summary>
@@ -77,7 +83,7 @@ See what's new in the [1.0.5 changelog](CHANGELOG.md).
 <details>
 <summary>Build from source</summary>
 
-Install Java 17 and 21. Put `godwand-forge-1.20.1-1.10.0.jar` and `godwand-neoforge-1.10.0.jar` with API 5 in `libs/`, or pass `-PgodWandDir=<directory containing both JARs>`. The build downloads Touhou Little Maid from Modrinth Maven.
+Install Java 17 and 21. Put `godwand-forge-1.20.1-1.11.2.jar` and `godwand-neoforge-1.11.2.jar` in `libs/`, or pass `-PgodWandDir=<directory containing both JARs>`. The build downloads Touhou Little Maid from Modrinth Maven.
 
 ```powershell
 .\gradlew.bat test build --no-daemon --max-workers=1 --console=plain

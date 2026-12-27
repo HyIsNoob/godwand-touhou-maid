@@ -112,7 +112,7 @@ public final class MaidHooks {
     private static boolean hasBubble(GodWandSkill skill) {
         return switch (skill) {
             case ATOMIC, SWORD_RAIN, SILENT_GATE, SUPERNOVA, PURPLE, FUGA, EARTH_DRILL -> true;
-            default -> false;
+            default -> skill == SkillSelector.ENUMA_SKILL;
         };
     }
 }

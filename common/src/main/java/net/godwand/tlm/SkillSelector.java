@@ -17,10 +17,13 @@ final class SkillSelector {
 
     private static final String ICE_DOMAIN_NAME = "ICE_DOMAIN";
     private static final String CRIMSON_SHRINE_NAME = "CRIMSON_SHRINE";
+    private static final String ENUMA_ELISH_NAME = "ENUMA_ELISH";
     static final String EVENT_HORIZON_NAME = "EVENT_HORIZON";
     static final GodWandSkill ICE_SKILL = entitySkill(ICE_DOMAIN_NAME);
     // Crimson became entity-castable in the same API revision as Event Horizon.
     static final GodWandSkill CRIMSON_SKILL = entitySkill(CRIMSON_SHRINE_NAME);
+    // Null until the installed God Wand lets entities cast Ea.
+    static final GodWandSkill ENUMA_SKILL = entitySkill(ENUMA_ELISH_NAME);
 
     record Cast(GodWandSkill skill, int subAction) {
         boolean opensIceDomain() {
@@ -64,7 +67,8 @@ final class SkillSelector {
         ORDINARY(List.of(STONE_CANNON, BLOCK_DOMINION, PURPLE, EARTH_DRILL),
                 List.of(PURPLE_RED, PURPLE_SHOT, PURPLE_BLUE), List.of(ICE_LANCE, ICE_AURA)),
         TOUGH(List.of(EARTH_DRILL, SILENT_GATE, SWORD_RAIN, FUGA, PURPLE), List.of(PURPLE_SMALL, PURPLE_NUKE), ICE_ABILITIES),
-        BOSS(List.of(ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA, PURPLE), List.of(PURPLE_NUKE), ALL_ICE_ACTIONS);
+        BOSS(Stream.of(ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA, PURPLE, ENUMA_SKILL).filter(s -> s != null).toList(),
+                List.of(PURPLE_NUKE), ALL_ICE_ACTIONS);
 
         private final List<GodWandSkill> skills;
         private final List<Integer> purpleActions;
@@ -93,14 +97,14 @@ final class SkillSelector {
     private static boolean isUltimateSkill(GodWandSkill skill) {
         return switch (skill) {
             case ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA -> true;
-            default -> false;
+            default -> skill == ENUMA_SKILL;
         };
     }
 
     static boolean isCastableName(Object candidate) {
         // Keep lists readable when switching God Wand versions and preserve older Singularity entries.
         return candidate instanceof String name && (SINGULARITY.name().equals(name) || ICE_DOMAIN_NAME.equals(name)
-                || CRIMSON_SHRINE_NAME.equals(name) || EVENT_HORIZON_NAME.equals(name)
+                || CRIMSON_SHRINE_NAME.equals(name) || EVENT_HORIZON_NAME.equals(name) || ENUMA_ELISH_NAME.equals(name)
                 || CASTABLE.stream().anyMatch(skill -> skill.name().equals(name)));
     }
 
@@ -166,7 +170,8 @@ final class SkillSelector {
     }
 
     private static Cast selectWandSkill(GodWandSkill skill, Predicate<GodWandSkill> enabled) {
-        if (skill == SPATIAL_PATH) {
+        // Skills entities cannot cast (Spatial Path, Ki) fall back so the maid still fights.
+        if (skill != null && !skill.supportsEntityCast()) {
             skill = enabled.test(BLOCK_DOMINION) ? BLOCK_DOMINION : STONE_CANNON;
         }
         return isMaidSkill(skill) && enabled.test(skill) ? new Cast(skill, 0) : null;

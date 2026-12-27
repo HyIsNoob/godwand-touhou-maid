@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.7
+
+- Maids can cast Enuma Elish with God Wand 1.11.0 or newer. It counts as an ultimate and can be blocked in **Task Config**.
+- If the wand is set to a spell only players can cast, the maid uses Block Dominion or Stone Cannon instead of standing still.
+
 ## 1.0.6
 
 - Fixed maids not casting Event Horizon when Purple was turned off in **Task Config**. Event Horizon now works on its own toggle.

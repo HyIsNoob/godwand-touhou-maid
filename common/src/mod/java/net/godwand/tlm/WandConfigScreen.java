@@ -16,6 +16,8 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
     private static final int BUTTON_HEIGHT = 20;
     private static final int LEFT_COLUMN = 10;
     private static final int RIGHT_COLUMN = 160;
+    // A seventh row would push the footer off a 240 px high screen.
+    private static final int SKILL_COLUMNS = WandSettings.SKILLS.size() > 12 ? 3 : 2;
 
     private final List<Button> skillButtons = new ArrayList<>();
     private Button modeButton;
@@ -30,7 +32,7 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
     WandConfigScreen(WandConfigMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 314;
-        imageHeight = WandSettings.SKILLS.size() > 10 ? 257 : 236;
+        imageHeight = SKILL_COLUMNS == 2 && WandSettings.SKILLS.size() > 10 ? 257 : 236;
     }
 
     @Override
@@ -41,8 +43,11 @@ final class WandConfigScreen extends AbstractContainerScreen<WandConfigMenu> {
         retaliationButton = editButton(LEFT_COLUMN, 56, WandSettings.RETALIATION_BUTTON);
         skillButtons.clear();
         for (int i = 0; i < WandSettings.SKILLS.size(); i++) {
-            int x = i % 2 == 0 ? LEFT_COLUMN : RIGHT_COLUMN;
-            skillButtons.add(editButton(x, 92 + (i / 2) * 21, WandSettings.FIRST_SKILL_BUTTON + i));
+            int spacing = SKILL_COLUMNS == 3 ? 100 : RIGHT_COLUMN - LEFT_COLUMN;
+            Button button = editButton(LEFT_COLUMN + (i % SKILL_COLUMNS) * spacing, 92 + (i / SKILL_COLUMNS) * 21,
+                    WandSettings.FIRST_SKILL_BUTTON + i);
+            button.setWidth(spacing - 6);
+            skillButtons.add(button);
         }
         targetsButton = footerButton(10, "targets", () -> send(WandSettings.TARGETS_BUTTON));
         closeButton = footerButton(110, "close", this::onClose);

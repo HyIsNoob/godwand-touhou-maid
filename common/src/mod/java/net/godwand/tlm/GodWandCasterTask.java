@@ -39,6 +39,7 @@ final class GodWandCasterTask implements IRangedAttackTask {
     private static final String LAST_ICE_ACTION = "godwand_tlm:last_ice_action";
     private static final String NEXT_DOMAIN_TICK = "godwand_tlm:next_companion_domain_tick";
     private static final String LAST_CRIMSON_ACTION = "godwand_tlm:last_crimson_action";
+    private static final String COOLDOWN_AFTER_CHANNEL = "godwand_tlm:cooldown_after_channel";
     private static final int TARGET_REFRESH_TICKS = 10;
     private static final double CROWD_RADIUS = 8.0;
 
@@ -103,6 +104,10 @@ final class GodWandCasterTask implements IRangedAttackTask {
         LivingEntity target = brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
         if (GodWandApi.isEntityCasting(maid)) {
             holdPosition(maid, target);
+            var castData = maid.getPersistentData();
+            if (castData.getBoolean(COOLDOWN_AFTER_CHANNEL)) {
+                castData.putLong(NEXT_CAST_TICK, maid.level().getGameTime() + GodWandTlmMod.CONFIG.ultimateCooldown.get());
+            }
             return true;
         }
         if (!holdsWand(maid)) {
@@ -227,6 +232,8 @@ final class GodWandCasterTask implements IRangedAttackTask {
                 expiry = now + config.normalCooldown.get();
             }
             castData.putLong(NEXT_CAST_TICK, expiry);
+            // Ea runs about as long as the default ultimate cooldown, so its cooldown starts when the cast ends.
+            castData.putBoolean(COOLDOWN_AFTER_CHANNEL, cast.skill() == SkillSelector.ENUMA_SKILL);
             if (cast.skill() == SkillSelector.ICE_SKILL) {
                 castData.putInt(LAST_ICE_ACTION, cast.subAction());
             }

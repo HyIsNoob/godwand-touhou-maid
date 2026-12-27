@@ -4,20 +4,24 @@ import net.godwand.api.GodWandSkill;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static net.godwand.api.CastOptions.*;
 import static net.godwand.api.GodWandSkill.*;
 import static net.godwand.tlm.SkillSelector.Mode.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class SkillSelectorTest {
     private static final Set<GodWandSkill> ORDINARY = Set.of(STONE_CANNON, BLOCK_DOMINION, PURPLE, EARTH_DRILL, ICE_DOMAIN, CRIMSON_SHRINE);
     private static final Set<GodWandSkill> TOUGH = Set.of(EARTH_DRILL, SILENT_GATE, SWORD_RAIN, FUGA, PURPLE, ICE_DOMAIN, CRIMSON_SHRINE);
-    private static final Set<GodWandSkill> BOSS = Set.of(ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA, PURPLE, ICE_DOMAIN, CRIMSON_SHRINE);
+    private static final Set<GodWandSkill> BOSS = Stream.of(ATOMIC, SUPERNOVA, SWORD_RAIN, SILENT_GATE, FUGA, PURPLE, ICE_DOMAIN,
+            CRIMSON_SHRINE, SkillSelector.ENUMA_SKILL).filter(Objects::nonNull).collect(Collectors.toSet());
     private static final SkillSelector.IceContext ICE_READY = new SkillSelector.IceContext(64, false, ICE_DOMAIN_CAST, true);
     private static final SkillSelector.DomainContext DOMAINS_DISABLED = new SkillSelector.DomainContext(false, 0, false, false);
 
@@ -26,6 +30,17 @@ class SkillSelectorTest {
         assertEquals(FUGA, pick(WAND_MODE, FUGA, 20, 1, false, Set.of(GodWandSkill.values())).skill());
         assertNull(pick(WAND_MODE, FUGA, 20, 1, false, Set.of(STONE_CANNON)));
         assertNull(pick(WAND_MODE, null, 20, 1, false, Set.of(STONE_CANNON)));
+    }
+
+    @Test
+    void skillsEntitiesCannotCastFallBackAndAreNeverPicked() {
+        for (GodWandSkill skill : GodWandSkill.values()) {
+            if (skill.supportsEntityCast()) continue;
+            assertEquals(STONE_CANNON, pick(WAND_MODE, skill, 20, 1, false, Set.of(skill, STONE_CANNON)).skill());
+            assertNull(pick(CHAOS, skill, 20, 1, false, Set.of(skill)));
+            assertNull(pick(ESCALATE, skill, 500, 1, false, Set.of(skill)));
+            assertFalse(WandSettings.SKILLS.contains(skill.name()));
+        }
     }
 
     @Test
@@ -80,6 +95,7 @@ class SkillSelectorTest {
         var all = new HashSet<>(Set.of(GodWandSkill.values()));
         all.remove(SPATIAL_PATH);
         all.remove(SINGULARITY);
+        all.removeIf(skill -> !skill.supportsEntityCast());
         assertEquals(all, skills(sample(CHAOS, 20, 1, false)));
         assertEquals(Set.of(PURPLE_SHOT, PURPLE_RED, PURPLE_NUKE, PURPLE_SMALL, PURPLE_BLUE),
                 variants(sample(CHAOS, 20, 1, false), PURPLE));
@@ -139,6 +155,22 @@ class SkillSelectorTest {
         assertFalse(SkillSelector.isAllowed(FUGA, Set.of("FUGA"), Set.of("FUGA"), skill -> true));
         assertFalse(SkillSelector.isAllowed(FUGA, Set.of("FUGA"), Set.of(), skill -> false));
         assertFalse(SkillSelector.isAllowed(SPATIAL_PATH, Set.of(), Set.of(), skill -> true));
+    }
+
+    @Test
+    void enumaIsABossUltimateOnceGodWandLetsEntitiesCastIt() {
+        // The name stays valid in configs on older versions.
+        assertTrue(SkillSelector.isCastableName("ENUMA_ELISH"));
+        GodWandSkill enuma = SkillSelector.ENUMA_SKILL;
+        assumeTrue(enuma != null, "This God Wand version has no entity cast for Ea");
+        var cast = new SkillSelector.Cast(enuma, 0);
+        assertTrue(cast.ultimate());
+        assertFalse(cast.opensDomain());
+        assertEquals(cast, pick(WAND_MODE, enuma, 20, 1, false, Set.of(enuma)));
+        assertEquals(cast, pick(CHAOS, null, 20, 1, false, Set.of(enuma)));
+        assertEquals(cast, pick(ESCALATE, null, 150, 1, false, Set.of(enuma)));
+        assertNull(pick(ESCALATE, null, 60, 3, false, Set.of(enuma)));
+        assertNull(SkillSelector.select(WAND_MODE, enuma, 150, 1, false, false, s -> true, i -> 0, ICE_READY, DOMAINS_DISABLED));
     }
 
     @Test
